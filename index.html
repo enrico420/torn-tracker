@@ -267,7 +267,13 @@ let KEY='',ITEMS={},BUDGET=0,timer,H=[],RV=null;
 async function apiSlot(){const now=Date.now(),s=JSON.parse(ls.get('tstamps')||'[]');
  const at=Math.max(now,s.length<40?now:s[s.length-40]+6e4);s.push(at);ls.set('tstamps',JSON.stringify(s.slice(-40)));
  await new Promise(r=>setTimeout(r,at-now))}
-async function api(url){if(url.startsWith('https://api.torn.com/'))await apiSlot();let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
+/* Slow-changing data is reused for some minutes, so refreshes send fewer requests. Memory only. */
+const TTL=[[/\/torn\/\?selections=stocks,items/,5],[/\/torn\/\?selections=bank/,60],[/\/faction\//,10],[/selections=profile,education/,30],[/selections=skills/,30],[/\/inventory\?/,15],[/yata\.yt/,5]];
+const CACHE=new Map();
+function api(url){const hit=CACHE.get(url);if(hit&&Date.now()<hit.end)return hit.p;
+ const rule=TTL.find(t=>t[0].test(url)),p=request(url);
+ CACHE.set(url,{p:p,end:Date.now()+(rule?rule[1]*6e4:0)});p.catch(()=>CACHE.delete(url));return p}
+async function request(url){if(url.startsWith('https://api.torn.com/'))await apiSlot();let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
  const j=await r.json();if(j.error)throw new Error('Torn error '+j.error.code+': '+j.error.error);return j}
 const U=(p,s)=>api('https://api.torn.com/'+p+'/?selections='+s+'&key='+encodeURIComponent(KEY));
 const opt=async f=>{try{return await f()}catch(e){return {_e:e.message}}};
@@ -276,14 +282,16 @@ function spark(vs,h){h=h||44;if(vs.length<2)return '';const mn=Math.min(...vs),m
  return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'"><polyline fill="none" stroke="var(--up)" stroke-width="2" points="'+p+'"/></svg>'}
 const chg=(a,b,pre)=>b===undefined?'First reading saved. Open daily to build history.':(a-b>=0?'+':'-')+(pre?fmt(Math.abs(a-b)):num(Math.abs(a-b)))+' ('+sg(pc(a,b))+') since first reading';
 async function backfill(){
- const nowS=Math.floor(Date.now()/1000),days=[];for(let i=1;i<=90;i++)days.push(nowS-i*86400);let got=0;H=H.filter(x=>!x.bf);
+ if(Date.now()-(+ls.get('tbfat')||0)<216e5)return;ls.set('tbfat',String(Date.now()));
+ /* Daily for 14 days, then weekly up to 90 days. */
+ const nowS=Math.floor(Date.now()/1000),days=[];for(let i=1;i<=90;i+=i<14?1:7)days.push(nowS-i*86400);let got=0;H=H.filter(x=>!x.bf);
  const q=(ts,st)=>opt(()=>api('https://api.torn.com/user/?selections=personalstats&stat='+st+'&timestamp='+ts+'&key='+encodeURIComponent(KEY)));
  for(let i=0;i<days.length;i+=10){await Promise.all(days.slice(i,i+10).map(async ts=>{
-  const [j,k]=await Promise.all([q(ts,'networth,strength,defense,speed,dexterity'),(ts>nowS-2592e3?q(ts,'networthstockmarket,networthbank'):null)]);
+  const [j,k]=await Promise.all([q(ts,'networth,strength,defense,speed,dexterity'),(ts>nowS-1296e3?q(ts,'networthstockmarket,networthbank'):null)]);
   const p=j&&j.personalstats;if(!p||p.networth===undefined)return;got++;
   const e={t:ts*1000,bf:1,nw:p.networth};['strength:str','defense:def','speed:spd','dexterity:dex'].forEach(x=>{const q=x.split(':');if(p[q[0]])e[q[1]]=p[q[0]]});
   if(e.str&&e.def&&e.spd&&e.dex)e.tot=e.str+e.def+e.spd+e.dex;
-  const z=(k&&k.personalstats)||{};if(z.networthstockmarket)e.sv=z.networthstockmarket;if(z.networthbank!==undefined)e.bk=z.networthbank;H.push(e)}));if(i+10<days.length)await new Promise(r=>setTimeout(r,10000))}
+  const z=(k&&k.personalstats)||{};if(z.networthstockmarket)e.sv=z.networthstockmarket;if(z.networthbank!==undefined)e.bk=z.networthbank;H.push(e)}))}
  if(got)ls.set('tbf3','1')}
 function compact(){const n=Date.now(),m={},o=[];H.sort((a,b)=>a.t-b.t).forEach(x=>{const a=n-x.t,b=a<1728e5?0:a<1296e6?36e5:864e5;if(!b){o.push(x);return}const k=b+':'+Math.floor(x.t/b);if(m[k])Object.assign(m[k],x);else{m[k]=x;o.push(x)}});H=o.slice(-1500)}
 async function invAll(){let url='https://api.torn.com/v2/user/inventory?limit=100&key='+encodeURIComponent(KEY),m={},n=0;
