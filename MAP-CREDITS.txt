@@ -1,0 +1,7 @@
+Map data (territories.bin, ground.bin) comes from Torn PDA by Manuito and contributors:
+https://github.com/Manuito83/torn-pda  (version 4.1.2), licensed GPL-3.0, see LICENSE.
+The shapes originate from torn.com's city map.
+The camera and height formulas in map.js follow Torn PDA. map.js is released under GPL-3.0.
+Changed from the original: rewritten in JavaScript and WebGL, December 2026.
+
+The Wiki tab page list comes from Torn PDA's chat package: https://github.com/Manuito83/torn-chat-ui

@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Torn Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a1d"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9ecee">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Torn Tracker">
+<link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#171a1d;--card:#23272b;--ink:#e8ebed;--mute:#8d99a1;--line:#343a40;--field:#1a1d20;--up:#7ccf4f;--down:#ff6b57;--warn:#f0b43c;--blue:#6f93ff;--green:#7ccf4f;--red:#ff6b57;--gold:#f0b43c;--ac:#6f93ff}
+@media(prefers-color-scheme:light){:root{--bg:#e9ecee;--card:#fff;--ink:#1d2327;--mute:#68737a;--line:#d6dbde;--field:#f3f5f6;--up:#2f7d1f;--down:#c0392b;--warn:#a86a00;--blue:#3b5fd6;--green:#2f7d1f;--red:#c0392b;--gold:#a86a00}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;background:var(--bg);color:var(--ink);font:400 16px/1.4 Barlow,system-ui,sans-serif}
+h1{font:700 28px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0 0 10px;display:flex;align-items:center;gap:8px;letter-spacing:.5px}
+h1 svg{width:26px;height:26px;stroke:var(--ac)}
+h2{font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif;margin:18px 0 8px;text-transform:uppercase;letter-spacing:1px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:8px;padding:14px;margin-bottom:10px}
+.big{font:700 40px/1 "Barlow Condensed",Impact,sans-serif}
+.m{color:var(--mute);font-size:14px}.up,.ok{color:var(--up)}.down,.bad{color:var(--down)}.warn{color:var(--warn)}
+input,select{width:100%;min-height:46px;padding:10px;font:500 16px Barlow,system-ui,sans-serif;border-radius:6px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+button{min-height:46px;padding:10px 18px;font:700 17px "Barlow Condensed",Impact,sans-serif;letter-spacing:.5px;border:0;border-radius:6px;background:var(--ac);color:#fff;margin-top:8px}
+#rng{display:flex;gap:6px;margin:0 0 10px}
+#rng button{flex:1;margin:0;min-height:38px;background:var(--card);color:var(--mute);border:1px solid var(--line);font-size:15px}
+#rng button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;margin:0;min-height:52px;padding:4px 0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;letter-spacing:.3px;text-transform:uppercase}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ac)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px 7px 0;white-space:nowrap}th{color:var(--mute);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.top{border:2px solid var(--up);border-left-width:6px}
+.stat{padding:10px 0;border-bottom:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat .h{display:flex;justify-content:space-between;align-items:baseline}
+.stat b{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif}
+.pb{margin:8px 0}.pb .t{display:flex;justify-content:space-between;font-size:14px}
+.pb i{display:block;height:10px;border-radius:5px;background:var(--field);overflow:hidden;margin-top:3px;border:1px solid var(--line)}
+.pb u{display:block;height:100%;border-radius:5px}
+svg.ch{display:block;width:100%;margin-top:6px}
+svg.ch text{font:500 9px Barlow,system-ui,sans-serif;fill:var(--mute)}
+[hidden]{display:none!important}
+nav{position:sticky;top:0;bottom:auto;left:auto;right:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 0;margin:0 0 12px;overflow-x:auto;gap:4px}
+nav button{flex:0 0 auto;min-width:66px;padding:4px 8px}
+body{padding-bottom:40px}
+.mr{display:grid;grid-template-columns:44px 1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.mr:last-child{border:0}
+.ic{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);font:700 14px "Barlow Condensed",Impact,sans-serif}
+.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mr .n{font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif}
+.mr .r{text-align:right;font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif}
+.cw .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.cw select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+.tmr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tmr b{font:700 26px "Barlow Condensed",Impact,sans-serif}
+.dx{padding:10px 12px;margin:0 0 6px;background:var(--field);border-radius:6px;font-size:14px;color:var(--mute);line-height:1.5}
+.dx b{color:var(--ink)}
+[data-x]{cursor:pointer}
+svg.ch{touch-action:pan-y}.tip{min-height:18px;font-size:13px}#abar{position:fixed;top:0;left:0;right:0;z-index:9;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:var(--warn);color:#000;font:700 18px "Barlow Condensed",sans-serif;text-align:center}
+.bt{font:700 9px "Barlow Condensed",sans-serif;font-style:normal;letter-spacing:.8px;background:var(--warn);color:#000;border-radius:4px;padding:1px 4px;margin-top:-2px}
+[data-go]{cursor:pointer}.lk{color:var(--ac);font:500 13px Barlow,sans-serif;margin-left:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+#mapbox{background:#0b1220!important;position:relative;height:62vh;min-height:380px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--field)}#mapbox canvas{position:absolute;inset:0;width:100%;height:100%}#mapov{touch-action:none;cursor:grab}#mapctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapctl button{margin:0;min-height:40px;width:48px;padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:16px}
+.xr{align-items:center}.xs{display:flex;align-items:center;gap:8px}.xs b{min-width:56px;text-align:center}.xs button,.xdel{margin:0;width:44px;min-height:44px;padding:0;flex:none}#xsanta{width:26px;min-height:26px;flex:none}
+</style><style>
+:root{--bg:#0d1b2a;--card:#162a41;--ink:#eef5fc;--mute:#9fb3c9;--line:#27405c;--field:#0f2135}
+@media(prefers-color-scheme:light){:root{--bg:#eef3f8;--card:#fff;--ink:#10233a;--mute:#566b82;--line:#d5e0ec;--field:#f1f5fa}}
+body,input,select,button,h1,h2,.big,.stat b,.mr .n,.mr .r,.tmr b,.ic,.bt,#abar,svg.ch text{font-family:Figtree,system-ui,sans-serif!important}
+body{padding-bottom:calc(110px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+#nav{display:none!important}
+h1{font-size:28px;font-weight:800;margin:4px 0 16px}h1 span{flex:1}h1 button{margin:0;width:46px;padding:0;background:var(--card);color:var(--ink);font-size:20px;border-radius:50%}
+h2{font-size:17px;text-transform:none;letter-spacing:0;color:var(--ink);margin:24px 4px 10px}
+.card{border:0;border-radius:20px;padding:18px}.top{border:2px solid var(--up)}
+.big{font-size:36px;font-weight:800;letter-spacing:-1px}
+button,input,select{border-radius:14px}button{font-size:16px;font-weight:600;color:#08131f}button:active{transform:scale(.96)}
+#rng button.on{color:#08131f}
+.hero{background:linear-gradient(145deg,#1f4f8f,#0f7c78)!important;color:#fff;--mute:#d3e8f5;--blue:#fff;--line:#ffffff40}.hero .big{font-size:40px}
+#bars{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;row-gap:4px}#bars .row{grid-column:1/-1}#bars .row span{text-transform:capitalize}
+#bars .pb{background:var(--field);border-radius:14px;padding:12px}.pb .t{display:block}.pb .t b{display:block;font-size:22px}.pb i{border:0;background:var(--line)}
+.pb u{animation:grow .8s cubic-bezier(.2,.8,.2,1)}@keyframes grow{from{width:0}}
+#alerts>div{padding:9px 0 9px 20px;position:relative;font-weight:600}#alerts>div:before{content:"";position:absolute;left:0;top:15px;width:9px;height:9px;border-radius:50%;background:currentColor}
+#dock{position:fixed;z-index:8;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:700px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 10px 30px #0007}
+#dock button,#sheet button{margin:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;font-size:12px}
+#dock svg,#sheet svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dock button.on{color:var(--ink);background:color-mix(in srgb,var(--ac) 28%,transparent)}
+#shade{position:fixed;inset:0;z-index:6;background:#0009}
+#sheet{position:fixed;z-index:7;left:0;right:0;bottom:0;max-width:720px;margin:auto;max-height:82vh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:6px 16px calc(100px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.2,.9,.25,1)}
+@keyframes up{from{transform:translateY(100%)}}
+#sheet div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#sheet button{background:var(--card);color:var(--ink);padding:14px 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<style>
+.mr.it{grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;cursor:pointer}
+.it .ic{grid-row:span 2;width:36px;height:36px;font-size:12px}.it .ic svg{width:20px;height:20px}
+.it .n{font-size:16px!important}.it .r{font-size:16px!important}
+.it .m,.it .r2{font-size:12px;white-space:nowrap}.it .m{overflow:hidden;text-overflow:ellipsis}.it .r2{text-align:right;color:var(--mute)}
+.it+.dx .row{font-size:13px}.it+.dx .lk{display:inline-block;margin:8px 0 2px}
+.cap-note{font-size:12px;margin:-4px 4px 8px}
+</style>
+<style>
+#nextup .tmr,#gtm .tmr,#ctm .tmr{gap:12px;min-height:48px;padding:8px 0}
+#nextup .tmr span,#gtm .tmr span{min-width:0;font-size:14px}#ctm .tmr span{min-width:0;font-size:14px}
+#nextup .tmr .m{font-size:11px}
+#nextup .tmr b,#gtm .tmr b,#ctm .tmr b{flex:none;white-space:nowrap;font-size:17px!important}
+#nextup>.m{font-size:12px}
+.dx .lk{display:inline-block;margin:8px 0 2px}
+</style>
+<link href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0c!important;--card:#141414!important;--ink:#f5f5f5!important;--mute:#a8a8a8!important;--line:#3a3a3a!important;--field:#0c0c0c!important;--ac:#f5f5f5!important;--up:#4dff7c!important;--green:#4dff7c!important;--down:#ff5252!important;--red:#ff5252!important;--warn:#ffd23f!important;--gold:#ffd23f!important;--blue:#f5f5f5!important;--fly:#36e2ff}
+:root:root:root *,#abar{font-family:Hack,"DejaVu Sans Mono",ui-monospace,monospace!important}
+body{font-size:14px}.pb .t b{font-size:17px!important;white-space:nowrap}
+.card,.hero,#dock,#dock button,#sheet,#sheet button,#bars .pb,button,input,select,.ic,.pb i,.pb u,.dx,h1 button{border-radius:2px!important;box-shadow:none}
+.card{border:1px solid var(--line);padding:14px}.hero{background:var(--card)!important;--mute:#a8a8a8;--line:#3a3a3a}
+.top{border-color:var(--up)}.big,.hero .big{font-size:28px;letter-spacing:-1px}
+h1{font-size:16px}h1 span:before{content:"[torn@tracker ~/";color:var(--mute)}h1 span:after{content:"]$ \2588";animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:.35}}
+h2{font-size:14px}h2:before{content:"# ";color:var(--mute)}
+button{background:var(--ink);color:#000}h1 button{background:var(--bg);border:1px solid var(--line)}
+#dock{left:0;right:0;bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-width:1px 0 0;background:#000}
+#dock button{font-size:10px}#dock button.on,#rng button.on{background:var(--ink)!important;color:#000}
+#sheet button{border:1px solid var(--line)}
+.ic{--c:#f5f5f5!important;background:none;border:1px solid var(--line)}
+.pb i{background:#262626}#bars{--blue:#4d9dff}#bars .pb:nth-child(1){--c:var(--green)}#bars .pb:nth-child(2){--c:var(--red)}#bars .pb:nth-child(3){--c:var(--gold)}#bars .pb:nth-child(4){--c:var(--blue)}#bars .pb .t b{color:var(--c)}
+#bars .pb.full{border:1px solid var(--c)}.pb.full .t span:after{content:" FULL";color:var(--c);font-weight:700}
+#alerts>div:before{border-radius:0}
+svg.ch polyline,svg.ch circle{stroke:var(--ink)}svg.ch path,svg.ch circle{fill:var(--ink)}
+svg.ch.rise polyline,svg.ch.rise circle{stroke:var(--up)}svg.ch.rise path,svg.ch.rise circle{fill:var(--up)}
+svg.ch.fall polyline,svg.ch.fall circle{stroke:var(--down)}svg.ch.fall path,svg.ch.fall circle{fill:var(--down)}
+#state{border:1px solid var(--c);border-left-width:8px;color:var(--c);padding:10px 12px;margin:-4px 0 12px;font-weight:700}
+</style>
+<style>
+#timers{display:flex;flex-wrap:wrap;gap:3px;padding:6px;margin-bottom:10px}
+#timers .tmr{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;gap:3px;border:1px solid var(--line);padding:5px 1px;text-align:center}
+#timers .tmr span{font-size:9px;color:var(--mute);white-space:nowrap}#timers .tmr span *{display:none}
+#timers .tmr b{font-size:10px!important;line-height:1.3;color:var(--ink)}#timers .tmr b.ok{color:var(--up)}
+#timers .dx{flex-basis:100%;order:9;margin:3px 0 0}#timers .dx .lk{display:inline-block;margin-left:8px}
+</style>
+<style>#timers{min-height:52px}h1 span:after{animation:none}</style></head><body><div id="abar" hidden></div>
+<h1><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg>Torn Tracker</h1>
+<div id="out">
+<nav id="nav"></nav>
+<section data-t="Overview"><div class="card" id="alerts"></div><h2>Next up</h2><div class="card" id="nextup"></div><h2>Timers</h2><div class="card" id="timers"></div>
+<div class="card"><div class="m">Net worth</div><div class="big" id="nw"></div><div class="m" id="nwc"></div><div id="nws"></div></div>
+<div class="card" id="cash"></div><div class="card" id="bars"></div></section>
+<section data-t="Map" id="mapsec" hidden>
+<div class="bbeta"><b>BETA</b> Turf Money shows where the daily racket money is. Check figures in Torn before you act on them.</div>
+<div class="card" id="mapsum"></div>
+<input id="mapq" placeholder="Find a territory code or faction" autocomplete="off" enterkeyhint="search">
+<div class="two" style="margin:8px 0"><select id="mh" aria-label="Height shows"><option value="money">View: money</option><option value="respect">Height: respect</option><option value="size">Height: size</option><option value="slots">Height: wall slots</option><option value="held">Height: days held</option><option value="flat">Height: none</option></select><button id="mref" style="margin:0">Refresh</button></div>
+<div id="mapbox"><canvas id="mapgl"></canvas><canvas id="mapov" aria-label="Torn City territory map"></canvas><div id="mapctl"><button data-k="in" aria-label="Zoom in">+</button><button data-k="out" aria-label="Zoom out">&minus;</button><button data-k="rot">Turn</button><button data-k="tilt">Tilt</button><button data-k="2d">2D</button><button data-k="tour">Tour</button><button data-k="home">Reset</button></div></div>
+<div id="mapnote" class="m"></div><div class="m" id="mapleg"></div>
+<label class="m"><input id="mrk" type="checkbox" style="width:auto;min-height:0" checked> Show racket beams</label>
+<div class="card" id="mapsel" hidden style="margin-top:10px"></div>
+<h2>Richest rackets</h2><div class="card" id="mappay"></div>
+<h2>Territory wars</h2><div class="card" id="mapwars"></div>
+<h2>Top factions</h2><div class="card" id="maptop"></div>
+<h2>Targets on your border</h2><div class="card" id="maptgt"></div>
+<div class="m">Drag to move. Pinch to zoom, twist to turn, and slide two fingers up or down to tilt. Map data: Torn PDA (GPL-3.0).</div></section>
+<section data-t="Net worth"><div class="card" id="mtd"></div>
+<h2>Each day</h2><div class="card" id="mhist"></div>
+<h2>Offshore bank (Cayman Islands)</h2><div class="card" id="mof"></div>
+<h2>Where your net worth is, and what changed</h2><div class="card" id="mnw"></div></section>
+
+<section data-t="Gym"><div class="card" id="gtm"></div><div class="card" id="add"></div><div class="card"><div class="m">Total battle stats</div><div class="big" id="gt"></div><div class="m" id="gtc"></div><div id="gts"></div></div><div class="card" id="gym"></div><h2>Gains and forecast</h2><div class="card sc"><table id="gain"></table></div></section>
+<section data-t="Stocks"><div class="card"><div class="m">Portfolio at live prices</div><div class="big" id="sv"></div><div class="m" id="svc"></div><div id="svs"></div></div>
+<div class="card" id="hold"></div>
+<h2>Best stock to buy next</h2><div class="card top" id="best" data-go="https://www.torn.com/page.php?sid=stocks"></div><div class="card sc"><table id="nb"></table></div>
+<h2>Stock market</h2><div class="card" id="mkt"></div><div class="m">Cash payouts are exact. Item payouts use estimated weekly values, so they may drift.</div></section>
+<section data-t="Bank"><div class="card" id="bank" data-go="https://www.torn.com/bank.php"></div><div class="card sc"><table id="rates"></table></div></section>
+<section data-t="Travel"><div class="card" id="fly" data-go="https://www.torn.com/page.php?sid=travel"></div><div class="card" id="twarn" hidden></div>
+<div class="card"><div class="two"><div><div class="m">Items per trip</div><input id="cap" type="number" value="15" min="1"></div>
+<div><div class="m">Flight speed</div><select id="mode"><option value="1">Standard</option><option value="0.7">Airstrip</option><option value="0.3">Business class</option></select></div></div>
+<button id="trv">Rank trips</button><div id="terr" class="bad"></div></div>
+<h2>Plushies, flowers and Xanax</h2><div class="m cap-note">Profit per trip, then per flight hour. Tap a row for details.</div><div class="card" id="pf"></div>
+<h2>Hunting (South Africa)</h2><div class="card" id="hunt"></div>
+<h2>All items: best trips</h2><div class="card" id="tbl"></div>
+<div class="m">Trip cost is the items bought plus a round-trip standard ticket. Profit sells at market value.</div></section>
+<section data-t="Xmas"><div id="xmas"></div></section>
+<section data-t="Crime"><div class="card" id="ctm"></div><div class="card" id="crime"></div></section>
+<section data-t="Faction"><div class="card" id="fac" data-go="https://www.torn.com/factions.php?step=your"></div><h2>Organized crimes</h2><div class="card sc"><table id="oc"></table></div></section>
+<section data-t="Items"><div class="card"><div class="m">Search an item by name</div><input id="isq" placeholder="e.g. Xanax" autocomplete="off" autocapitalize="off"><div class="m" id="ism" style="margin-top:6px"></div></div><div class="card" id="isr"></div><div class="m">Values come from the Torn item list loaded with your data. Market value is the average price on the market. Sell price is what a shop pays you.</div></section>
+<section data-t="Wiki" hidden><div class="card"><div class="m">Search the Torn wiki</div><input id="wq" placeholder="e.g. Territory" autocomplete="off" enterkeyhint="search"><button id="wgo">Search the wiki</button></div>
+<div class="card" id="wl"></div><div class="m" id="wc"></div></section>
+<section data-t="Log"><h2>Recent attacks</h2><div class="card" id="atk"></div><h2>Recent events</h2><div class="card" id="evt"></div>
+<h2>Stock trades</h2><div class="card"><div class="two"><input id="ta" placeholder="Ticker, e.g. FHG"><input id="ts" type="number" placeholder="Shares"><input id="tb" type="number" placeholder="Buy price"><input id="tp" type="number" placeholder="Sell price"></div><input id="td" type="date" style="margin-top:8px"><button id="tadd">Add trade</button><div class="sc"><table id="tsum"></table></div><div id="tlist"></div></div></section>
+<section data-t="Alarms"><div class="card"><div class="m">ntfy topic (alarms reach your phone even when this page is closed)</div><input id="atp" placeholder="Pick a private topic name">
+<div class="two"><button id="agen">New topic</button><button id="atest">Send test</button></div><div id="atm" class="m"></div><div id="ast" class="m"></div>
+<div class="m">Install the free ntfy app, then subscribe to the same topic. Anyone who knows the topic can read your alarms, so keep it random.</div></div>
+<h2>Timer alarms</h2><div class="card" id="alist"></div><div class="m" style="margin:-4px 0 10px">Each alarm is scheduled on ntfy ahead of time, so it arrives with this page closed. The page moves or cancels it whenever new data loads. If a timer changes while the page is closed, the old alarm still fires.</div>
+<h2>Price alarms</h2><div class="card"><div class="two"><input id="pa" placeholder="Ticker, e.g. FHG"><input id="pp" type="number" placeholder="Price"><select id="pd"><option value="above">At or above</option><option value="below">At or below</option></select><button id="padd">Add alarm</button></div><div id="plist"></div><div class="m">Price alarms are checked every 3 minutes while this page is open.</div></div></section>
+<section data-t="Settings"><div class="card"><div class="m">Torn API key</div>
+<input id="key" type="password" placeholder="Paste your Torn API key" autocomplete="off">
+<label class="m"><input id="rem" type="checkbox" style="width:auto" checked> Remember the key on this device</label><br>
+<button id="go">Save and load my data</button> <button id="clr" style="background:var(--card);color:var(--down);border:1px solid var(--line)">Clear key</button>
+<div id="err" class="bad"></div>
+<div class="m">Use a Limited Access key. Faction data needs a key from a faction member. Your key and history stay in this browser. Open this page from your Netlify address so the Torn API is reachable. Hunting skill needs a key that can read your skills. If it does not show, type it in on the Travel tab.</div></div>
+<div class="card"><div class="m">Install on your home screen</div><div class="m" style="margin:4px 0 8px">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then tap Install app. The installed app keeps its own saved data, separate from the browser, so use Backup and restore below to move your history across and type your API keys again.</div><div class="m" id="swm"></div></div>
+<div class="card"><div class="m">Backup and restore</div><div class="m" style="margin:4px 0 8px">Save everything this tracker stored on this device to a file, or load a file back. Your API keys are left out, so type them again after a restore. The file holds your ntfy topic, so keep it private.</div>
+<div class="two"><button id="bkx">Export backup</button><button id="bki">Import backup</button></div><button id="bkc" hidden style="background:var(--field);color:var(--mute);border:1px solid var(--line)">Cancel import</button>
+<input id="bkf" type="file" accept="application/json,.json" hidden><div id="bkm" class="m" style="margin-top:8px"></div></div></section>
+</div>
+<script>
+const pd=v=>parseFloat(String(v).trim().replace(',','.'));
+const UR={gym:'https://www.torn.com/gym.php',crime:'https://www.torn.com/loader.php?sid=crimes',stk:'https://www.torn.com/page.php?sid=stocks',trv:'https://www.torn.com/page.php?sid=travel',item:'https://www.torn.com/item.php',bank:'https://www.torn.com/bank.php',edu:'https://www.torn.com/page.php?sid=education',hosp:'https://www.torn.com/hospitalview.php',fac:'https://www.torn.com/factions.php?step=your'};
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
+const num=n=>Math.round(n).toLocaleString('en-US');
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(window._bkl)return;try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const dur=s=>{s=Math.max(0,s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return(d?d+'d ':'')+(h||d?h+'h ':'')+m+'m'};
+const pc=(a,b)=>b?((a-b)/b*100):0,sg=n=>(n>=0?'+':'')+n.toFixed(1)+'%';
+// [name, flight minutes, standard ticket]
+const T={mex:['Mexico',26,6500],cay:['Cayman Islands',35,10000],can:['Canada',41,9000],haw:['Hawaii',134,11000],uni:['United Kingdom',159,18000],arg:['Argentina',167,21000],swi:['Switzerland',175,27000],jap:['Japan',225,32000],chi:['China',242,35000],uae:['UAE',271,32000],sou:['South Africa',297,40000]};
+const PF=new Set([206,186,187,215,258,261,266,268,269,273,274,281,384,618,260,263,264,267,271,272,276,277,282,385,617]);
+// weekly market value of one block payout for item stocks (estimates)
+const V={SYM:4238085,PRN:4000834,FHG:13982988,MUN:13422724,PTS:3321100,THS:294552,EWM:1075000,LSC:959700,ASS:716700,HRG:10263000,LAG:269900};
+let LAST=null,EX={},MON={},TR=[];try{MON=JSON.parse(localStorage.getItem('tmon')||'{}');TR=JSON.parse(localStorage.getItem('ttrade')||'[]')}catch(e){}
+const cf=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':String(Math.round(n))};
+const RR={};try{Object.assign(RR,JSON.parse(ls.get('trr')||'{}'))}catch(e){}
+const CF={},CD={};
+function chart(k,f,col,h){CF[k]={f:f,col:col||'blue',h:h};return '<div class="cw" data-k="'+k+'"></div>'}
+function paint(w){const k=w.dataset.k,c=CF[k];if(!c)return;const R=k in RR?RR[k]:(/^(str|def|spd|dex|tot)$/.test(k)?0:30),h=c.h||110;
+ const a=H.filter(x=>x[k]!==undefined&&(!R||x.t>=Date.now()-R*864e5));
+ const sel='<select data-r="'+k+'">'+[[1,'24 hours'],[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All time']].map(o=>'<option value="'+o[0]+'"'+(o[0]===R?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ let body='<div class="m">Not enough readings in this range yet. Pick a longer range, or open the page again later.</div>',ch='';
+ if(a.length>1){const vs=a.map(x=>x[k]),mn=Math.min(...vs),mx=Math.max(...vs),w2=300,top=14,bot=h-16,t0=a[0].t,t1=a[a.length-1].t||t0+1,
+  y=v=>mx===mn?(top+bot)/2:bot-(v-mn)/(mx-mn)*(bot-top),p=a.map(x=>((x.t-t0)/(t1-t0||1)*w2).toFixed(1)+','+y(x[k]).toFixed(1)),col='var(--'+c.col+')',
+  fd=t=>R===1?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
+  body='<svg class="ch" viewBox="0 0 '+w2+' '+h+'"><path d="M0,'+bot+' L'+p.join(' L')+' L'+w2+','+bot+' Z" fill="'+col+'" fill-opacity=".16"/><polyline fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" points="'+p.join(' ')+'"/><circle cx="'+w2+'" cy="'+y(vs[vs.length-1]).toFixed(1)+'" r="3" fill="'+col+'"/><line x1="0" x2="'+w2+'" y1="'+bot+'" y2="'+bot+'" stroke="var(--line)"/><text x="2" y="9">'+c.f(mx)+'</text><text x="2" y="'+(bot-3)+'">'+c.f(mn)+'</text><text x="2" y="'+(h-3)+'">'+fd(t0)+'</text><text x="'+(w2-2)+'" y="'+(h-3)+'" text-anchor="end">'+fd(t1)+'</text><line class="cl" y1="0" y2="'+bot+'" stroke="var(--mute)" stroke-dasharray="3" hidden/></svg><div class="tip m">Touch the graph to read a value.</div>';CD[k]={a:a,t0:t0,t1:t1,w2:w2,c:c.f};
+  const d=vs[vs.length-1]-vs[0];ch='Change: '+(d>=0?'+':'-')+c.f(Math.abs(d))}
+ w.innerHTML='<div class="hd"><span class="m">'+ch+'</span>'+sel+'</div>'+body}
+const gv=(k,d)=>{const t0=new Date().setHours(0,0,0,0)-d*864e5;let r;H.forEach(x=>{if(x.t<t0&&x[k]!==undefined)r=x[k]});return r};
+function gsum(k,v){const a=gv(k,0),b=gv(k,1),c=gv(k,2),o=H.find(x=>x[k]!==undefined&&x.t>Date.now()-14*864e5),dd=o?(Date.now()-o.t)/864e5:0,av=o&&dd>.5?(v-o[k])/dd:null,f=n=>n===undefined||n===null||isNaN(n)?'n/a':(n>=0?'+':'')+num(Math.round(n)),L=[['Today',a===undefined?a:v-a],['1 day ago',a===undefined||b===undefined?undefined:a-b],['2 days ago',b===undefined||c===undefined?undefined:b-c],['Average per day (14 days)',av],['1 week prediction',av===null?av:v+av*7],['1 month prediction',av===null?av:v+av*30]];
+ return '<div style="margin:6px 0">'+L.map((r,i)=>'<div class="row"><span class="m">'+r[0]+'</span><span class="m">'+(i>3?(r[1]===null?'n/a':num(Math.round(r[1]))):f(r[1]))+'</span></div>').join('')+'</div>'}
+function paintAll(){document.querySelectorAll('.cw').forEach(paint);document.dispatchEvent(new Event('painted'))}
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.r;
+ if(k){RR[k]=+t.value;ls.set('trr',JSON.stringify(RR));paint(document.querySelector('.cw[data-k="'+k+'"]'))}
+ else if(t.dataset&&t.dataset.m){MON[t.dataset.m]=+t.value;ls.set('tmon',JSON.stringify(MON));if(LAST)render.apply(null,LAST)}
+ else if(t.id==='rth'){ls.set('rth',t.value);if(LAST)render.apply(null,LAST)}
+ else if(t.id==='mode'){ls.set('tmode',t.value);tvSave();if(LAST){render.apply(null,LAST);trips()}}
+ else if(t.id==='cap'){tvSave();if(LAST)trips()}});
+const esc=x=>String(x||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function sinfo(s,o){if(!s)return '';const bn=s.benefit||{},B=bn.requirement;let h='<b>'+esc(s.name)+' ('+esc(s.acronym)+')</b><br>';
+ if(bn.description)h+='Benefit: '+esc(bn.description)+'<br>';
+ if(B)h+=(bn.type==='passive'||!bn.frequency?'Passive benefit':'Active benefit every '+bn.frequency+' days')+'. One block is '+num(B)+' shares, about '+fmt(B*s.current_price)+'.<br>';
+ if(B&&o){let k=0;while(B*(Math.pow(2,k+1)-1)<=o)k++;h+='You hold '+num(o)+' shares: '+(k?k+' increment'+(k>1?'s':''):'below one block')+'.<br>'}
+ return h+'Price '+s.current_price+', forecast '+esc(s.forecast||'n/a')+', '+(s.total_shares?(s.available_shares/s.total_shares*100).toFixed(1):0)+'% of shares available.<br><span class="lk" data-go="'+UR.stk+'" style="margin:6px 0 0">Open stock market &#8599;</span>'}
+function iinfo(r){const it=ITEMS[r.id]||{};let h='<b>'+esc(r.n)+'</b><br>';
+ if(it.description)h+=esc(it.description)+'<br>';if(it.effect)h+='Effect: '+esc(it.effect)+'<br>';
+ return h+'Type: '+esc(it.type||'n/a')+'. Market value '+fmt(r.mv)+'. Shop price in '+esc(r.c)+' is '+fmt(r.s)+', with '+num(r.stock)+' in stock.'+(it.circulation?' In circulation: '+num(it.circulation)+'.':'')+'<br><span class="lk" data-go="'+UR.trv+'" style="margin:6px 0 0">Open travel agency &#8599;</span>'}
+const trow=(l,s,d,u)=>'<div class="tmr" data-x="1"><span>'+l+'</span>'+tm(s)+'</div><div class="dx" hidden>'+d+(u?'<br><span class="lk" data-go="'+u+'">Open in Torn &#8599;</span>':'')+'</div>';
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-go]'))return;const r=e.target.closest&&e.target.closest('[data-x]'),x=r&&r.nextElementSibling;if(x&&x.classList&&x.classList.contains('dx'))x.hidden=!x.hidden});
+const tm=s=>s>0?'<b class="tm" data-end="'+(Date.now()+s*1000)+'">'+dh(Math.round(s))+'</b>':'<b class="ok">Ready</b>';
+const dh=s=>s>=86400?Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h':s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':Math.floor(s/60)+'m '+(s%60)+'s';
+const TICK=[];setInterval(()=>{if(!document.hidden)TICK.forEach(f=>f())},1000);
+TICK.push(()=>document.querySelectorAll('.tm').forEach(e=>{const l=Math.round((+e.dataset.end-Date.now())/1000);e.textContent=l>0?dh(l):'Ready'}));
+const GL={FHG:'<path d="M20 4C10 4 5 10 5 17l-2 4M5 17c6 0 12-3 15-13M9 13l5-1"/>',IOU:'<path d="M4 20h16M6 20v-7a6 6 0 0112 0v7M10 20v-5M14 20v-5"/>',SYM:'<circle cx="12" cy="15" r="4"/><path d="M12 7v4M12 19v3M4 15h4M16 15h4M12 3c2 0 4 1 4 3-2 0-4-1-4-3z"/>',PRN:'<path d="M3 12c3-4 6-4 9-2 3-2 6-2 9 2-3 5-6 6-9 6s-6-1-9-6zM3 12h18"/>',ASS:'<path d="M4 5h16l-8 9zM12 14v6M8 20h8"/>',GRN:'<path d="M12 21V8M12 8c-3 0-4-2-4-4 3 0 4 2 4 4zM12 8c3 0 4-2 4-4-3 0-4 2-4 4zM12 14c-3 0-4-2-4-4M12 14c3 0 4-2 4-4"/>',WSU:'<path d="M12 21v-6M12 15c-5 0-7-3-6-6 0-4 3-6 6-6s6 2 6 6c1 3-1 6-6 6z"/>',THS:'<path d="M12 3v18M4 7.5l16 9M4 16.5l16-9"/>',TCT:'<path d="M3 17c3-1 5-3 6-7 1 3 3 5 6 6M9 10c3-4 7-5 12-4-1 5-4 8-9 9"/>',TSB:'<path d="M12 4l9 16H3z"/>',TCI:'<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>'};
+const GC={FHG:'#e0608f',IOU:'#d4b25a',SYM:'#6fb05a',PRN:'#c04bbd',ASS:'#a9b3b8',GRN:'#e0ab3a',WSU:'#4a9fe0',THS:'#e0404c',TCT:'#9aa6ad',TSB:'#dfe6e9',TCI:'#f0b43c'};
+const ih=(ic,n,sub,v,v2)=>'<div class="mr it" data-x="1">'+ic+'<div class="n">'+n+'</div><div class="r">'+v+'</div><div class="m">'+sub+'</div><div class="r2">'+v2+'</div></div>';
+const kv=a=>a.map(x=>'<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+const short=n=>(n<0?'-':'')+'$'+(Math.abs(n)>=1e6?(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>=1e3?Math.round(Math.abs(n)/1e3)+'k':Math.round(Math.abs(n)));
+const sico=a=>'<span class="ic" style="--c:'+(GC[a]||'#6f93ff')+'">'+(GL[a]?'<svg viewBox="0 0 24 24">'+GL[a]+'</svg>':String(a).slice(0,4))+'</span>';
+const CC={mex:['MX','#3fb06a'],cay:['KY','#3fc1e0'],can:['CA','#ff6b57'],haw:['HI','#f0b43c'],uni:['UK','#6f93ff'],arg:['AR','#5ec2f0'],swi:['CH','#ff5f8a'],jap:['JP','#e8ecee'],chi:['CN','#e0404c'],uae:['AE','#7ccf4f'],sou:['ZA','#d4b25a']};
+const IC={Xmas:'<path d="M12 3l5 7h-3l5 7H5l5-7H7zM12 17v4"/>',Wiki:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',Map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',Overview:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',Items:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',Gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',Stocks:'<path d="M3 17l5-6 4 3 6-8M3 21h18"/>',Bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',Travel:'<path d="M2 14l20-8-8 16-3-7z"/>',Crime:'<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/>','Net worth':'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-1-1.5-6-1.5-6 .5s6 1.5 6 3.5-5 2-6 .5"/>',Log:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',Alarms:'<path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4"/>',Settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',Faction:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const AC={Xmas:'#7ccf4f',Wiki:'#8fb8de',Map:'#c77dff',Overview:'#6f93ff',Gym:'#ff7a45',Items:'#d4b25a',Stocks:'#7ccf4f',Bank:'#f0b43c',Travel:'#3fc1e0',Crime:'#b86cf0',Faction:'#ff5f8a','Net worth':'#4cc9a0',Alarms:'#f0b43c',Settings:'#8d99a1',Log:'#9aa6ad'};
+let KEY='',ITEMS={},BUDGET=0,timer,H=[],RV=null;
+async function api(url){let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
+ const j=await r.json();if(j.error)throw new Error('Torn error '+j.error.code+': '+j.error.error);return j}
+const U=(p,s)=>api('https://api.torn.com/'+p+'/?selections='+s+'&key='+encodeURIComponent(KEY));
+const opt=async f=>{try{return await f()}catch(e){return {_e:e.message}}};
+function spark(vs,h){h=h||44;if(vs.length<2)return '';const mn=Math.min(...vs),mx=Math.max(...vs),w=300;
+ const p=vs.map((v,i)=>(i/(vs.length-1)*w).toFixed(1)+','+(h-2-(mx===mn?h/2:(v-mn)/(mx-mn)*(h-4))).toFixed(1)).join(' ');
+ return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'"><polyline fill="none" stroke="var(--up)" stroke-width="2" points="'+p+'"/></svg>'}
+const chg=(a,b,pre)=>b===undefined?'First reading saved. Open daily to build history.':(a-b>=0?'+':'-')+(pre?fmt(Math.abs(a-b)):num(Math.abs(a-b)))+' ('+sg(pc(a,b))+') since first reading';
+async function backfill(){
+ const nowS=Math.floor(Date.now()/1000),days=[];for(let i=1;i<=90;i++)days.push(nowS-i*86400);let got=0;H=H.filter(x=>!x.bf);
+ const q=(ts,st)=>opt(()=>api('https://api.torn.com/user/?selections=personalstats&stat='+st+'&timestamp='+ts+'&key='+encodeURIComponent(KEY)));
+ for(let i=0;i<days.length;i+=10){await Promise.all(days.slice(i,i+10).map(async ts=>{
+  const [j,k]=await Promise.all([q(ts,'networth,strength,defense,speed,dexterity'),(ts>nowS-2592e3?q(ts,'networthstockmarket,networthbank'):null)]);
+  const p=j&&j.personalstats;if(!p||p.networth===undefined)return;got++;
+  const e={t:ts*1000,bf:1,nw:p.networth};['strength:str','defense:def','speed:spd','dexterity:dex'].forEach(x=>{const q=x.split(':');if(p[q[0]])e[q[1]]=p[q[0]]});
+  if(e.str&&e.def&&e.spd&&e.dex)e.tot=e.str+e.def+e.spd+e.dex;
+  const z=(k&&k.personalstats)||{};if(z.networthstockmarket)e.sv=z.networthstockmarket;if(z.networthbank!==undefined)e.bk=z.networthbank;H.push(e)}));if(i+10<days.length)await new Promise(r=>setTimeout(r,10000))}
+ if(got)ls.set('tbf3','1')}
+function compact(){const n=Date.now(),m={},o=[];H.sort((a,b)=>a.t-b.t).forEach(x=>{const a=n-x.t,b=a<1728e5?0:a<1296e6?36e5:864e5;if(!b){o.push(x);return}const k=b+':'+Math.floor(x.t/b);if(m[k])Object.assign(m[k],x);else{m[k]=x;o.push(x)}});H=o.slice(-1500)}
+async function invAll(){let url='https://api.torn.com/v2/user/inventory?limit=100&key='+encodeURIComponent(KEY),m={},n=0;
+ for(let i=0;i<8&&url;i++){const j=await api(url),inv=j.inventory||j,a=Array.isArray(inv)?inv:(inv.items||[]);a.forEach(x=>{m[x.id]=(m[x.id]||0)+(x.quantity||1);n++});const nx=j._metadata&&j._metadata.links&&j._metadata.links.next;url=nx?nx+(nx.indexOf('key=')<0?'&key='+encodeURIComponent(KEY):''):null}
+ return n?m:{_e:'Inventory not returned. The key may need more access.'}}
+async function load(q){
+ $('err').textContent='';KEY=$('key').value.trim();if(!KEY){$('err').textContent='Paste your API key first.';return}
+ if($('rem').checked)ls.set('tkey',KEY);else ls.del('tkey');
+ try{
+  const [u,t,bk,fw,oc,px,ae,iv,sk]=await Promise.all([
+   U('user','money,networth,travel,stocks,bars,cooldowns,refills,battlestats,personalstats'),
+   U('torn','stocks,items'),opt(()=>U('torn','bank')),
+   opt(()=>U('faction','basic,rankedwars')),
+   opt(()=>api('https://api.torn.com/v2/faction/crimes?cat=available&key='+encodeURIComponent(KEY))),
+   opt(()=>U('user','profile,education')),opt(()=>U('user','attacks,events')),opt(invAll),opt(()=>U('user','skills'))]);
+  EX={px:px,ae:ae,inv:iv,sk:sk};
+  ITEMS=t.items||{};$('out').hidden=false;tvApply();
+  try{H=JSON.parse(ls.get('thist')||'[]')}catch(e){H=[]}
+  H.forEach(x=>{if(!x.t)x.t=Date.parse(x.d)||Date.now()});
+  if(!ls.get('tbf3'))backfill().then(()=>{if(LAST)render.apply(null,LAST)});
+  const sy=window.scrollY;render(u,t,bk,fw,oc);try{nwLoad(u)}catch(e){}try{nwCatLoad()}catch(e){}if(q)[30,250].forEach(ms=>setTimeout(()=>window.scrollTo(0,sy),ms));if(!q){trips();if(window._tab==='Settings')show('Overview')}
+ }catch(e){$('err').textContent=e.message}
+}
+function render(u,t,bk,fw,oc){
+ LAST=[u,t,bk,fw,oc];
+ const n=u.networth||{},bs=u,onhand=u.money_onhand||0,vault=u.vault_amount||0,bank=(u.city_bank&&u.city_bank.amount)||0;BUDGET=onhand+vault;
+ const S={};Object.values(t.stocks||{}).forEach(s=>S[s.stock_id||0]=s);
+ const own=Object.values(u.stocks||{});
+ let sv=0,cost=0;
+ const rows=own.map(o=>{const s=(t.stocks||{})[o.stock_id]||{};const sh=o.total_shares,val=sh*(s.current_price||0);
+  let c=0,q=0;Object.values(o.transactions||{}).forEach(x=>{c+=x.shares*x.bought_price;q+=x.shares});
+  const avg=q?c/q:0;sv+=val;cost+=avg*sh;return{id:o.stock_id,a:s.acronym||o.stock_id,n:s.name||'',sh,p:s.current_price||0,val,avg,pl:avg?pc(s.current_price,avg):0}}).sort((x,y)=>y.val-x.val);
+ const now=Date.now();let e=H[H.length-1];if(!e||now-e.t>6e5||e.bf){e={t:now};H.push(e)}
+ Object.assign(e,{nw:n.total||0,str:bs.strength||0,def:bs.defense||0,spd:bs.speed||0,dex:bs.dexterity||0,tot:(bs.strength||0)+(bs.defense||0)+(bs.speed||0)+(bs.dexterity||0),sv:sv,bk:bank,sp:sv-cost,cy:(u.cayman_bank!==undefined?u.cayman_bank:(n.cayman||0))});const hsk=huntSkill();if(hsk!==null)e.hs=hsk;
+ H.forEach(x=>{if(x.bf&&x.sv!==undefined&&x.sp===undefined)x.sp=x.sv-cost});compact();ls.set('thist',JSON.stringify(H));
+ const fk=k=>(H.find(x=>x[k])||{})[k];
+ const f=H[0],hs=k=>H.map(x=>x[k]||0);
+ initNav();
+ // overview
+ $('nw').textContent=fmt(n.total||0);$('nwc').textContent=H.length>1?chg(n.total||0,fk('nw'),1):chg(0,undefined);$('nws').innerHTML=chart('nw',n=>'$'+cf(n),'blue');
+ $('cash').innerHTML=[['On hand',onhand],['Vault',vault],['Bank',bank],['Stocks',sv]].map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+fmt(r[1])+'</b></div>').join('');
+ const b=k=>u[k]||{current:0,maximum:0,fulltime:0},cd=u.cooldowns||{};
+ const GO={energy:'https://www.torn.com/gym.php',nerve:'https://www.torn.com/loader.php?sid=crimes'},BC={energy:'--green',nerve:'--red',happy:'--gold',life:'--blue'};
+ $('bars').innerHTML=['energy','nerve','happy','life'].map(k=>{const x=b(k),p=x.maximum?Math.min(100,x.current/x.maximum*100):0;return '<div class="pb"'+(GO[k]?' data-go="'+GO[k]+'" style="cursor:pointer"':'')+'><div class="t"><span>'+k[0].toUpperCase()+k.slice(1)+'</span><b>'+x.current+' / '+x.maximum+'</b></div><i><u style="width:'+p+'%;background:var('+BC[k]+')"></u></i>'+(x.fulltime>0?'<div class="m">Full in '+dur(x.fulltime)+'</div>':'')+'</div>'}).join('')+['drug','medical','booster'].map(k=>'<div class="row"><span>'+k+' cooldown</span><b>'+(cd[k]>0?dur(cd[k]):'ready')+'</b></div>').join('');
+ const A=[],rf=u.refills||{};
+ A.push(onhand>=1e6?['bad','Mugging risk: '+fmt(onhand)+' is in your wallet.']:['ok','Wallet is safe: '+fmt(onhand)+' on hand.']);
+ if(b('energy').maximum&&b('energy').current>=b('energy').maximum)A.push(['warn','Energy is full. Spend it.']);
+ if(b('nerve').maximum&&b('nerve').current>=b('nerve').maximum)A.push(['warn','Nerve is full. Spend it.']);
+ if(rf.energy_refill_used===false)A.push(['warn','Free energy refill is unused today.']);
+ if(rf.nerve_refill_used===false)A.push(['warn','Free nerve refill is unused today.']);
+ if(u.city_bank&&u.city_bank.time_left!==undefined)A.push(['ok','Bank pays out in '+dur(u.city_bank.time_left)+'.']);
+ if(vault>=5e7)A.push(['warn','Idle vault cash: '+fmt(vault)+'.']);
+ let TW=[];try{TW=travelWarn(u)}catch(e){A.push(['bad','Travel warning failed: '+e.message])}TW.forEach(x=>A.push(x));
+ $('alerts').innerHTML=A.map(a=>'<div class="'+a[0]+'">'+a[1]+'</div>').join('');
+ const ps0=u.personalstats||{};
+ $('gtm').innerHTML=trow('Drug cooldown',cd.drug,'Cooldown after any drug, such as Xanax. Each Xanax adds addiction points.',UR.item)+trow('Energy full',b('energy').fulltime,'Time until your energy bar is full.',UR.gym)+'<div class="row"><span>Xanax taken</span><b>'+num(ps0.xantaken||0)+'</b></div><div class="row"><span>Overdoses</span><b>'+num(ps0.overdosed||0)+'</b></div>';
+ $('ctm').innerHTML=trow('Booster cooldown',cd.booster,'Cooldown after alcohol, energy drinks and other boosters. Beer uses it.',UR.item)+trow('Medical cooldown',cd.medical,'Cooldown after using medical items.',UR.item);
+ const ai=[].concat(bs.strength_info||[],bs.defense_info||[],bs.speed_info||[],bs.dexterity_info||[]).filter(x=>/addict/i.test(x)),ap=ai.map(x=>{const m=String(x).match(/(-?\d+(?:\.\d+)?)\s*%/);return m?Math.abs(+m[1]):0}),pen=ap.length?Math.max(...ap):0,th=+(ls.get('rth')||5),go=ai.length&&pen>=th,sw=T.swi;
+ $('add').innerHTML='<div class="m">Addiction penalty to battle stats</div><div class="big '+(go?'down':'')+'">'+(ai.length?'-'+pen+'%':'None found')+'</div><div class="m">'+(ai.length?'Torn gives no exact addiction number through the API. The stat penalty is the best gauge.':'No addiction effect shows in your stat modifiers, or the API does not return it.')+'</div><div class="two" style="margin-top:10px"><div><div class="m">Rehab when penalty reaches (%)</div><input id="rth" type="number" min="1" value="'+th+'"></div><div><div class="m">Rehabs done</div><div class="big">'+num(ps0.rehabs||0)+'</div></div></div><div style="margin-top:10px" class="'+(go?'warn':'ok')+'">'+(go?'Fly to Switzerland for rehab now. ':'Not yet. ')+'Flight is '+sw[1]+' min each way on standard, ticket about '+fmt(sw[2])+' each way.</div><div class="m">A Xanax adds 35 addiction points. About 20 points wear off each day at 3:30 am Torn time. Each rehab visit costs more than the last.</div>';
+ // gym
+ const tot=(bs.strength||0)+(bs.defense||0)+(bs.speed||0)+(bs.dexterity||0);
+ const ft=fk('tot');$('gt').textContent=num(tot);$('gts').innerHTML=gsum('tot',tot)+chart('tot',cf,'gold');$('gtc').textContent=H.length>1?chg(tot,ft):chg(0,undefined);
+ $('gym').innerHTML=[['Strength','str'],['Defense','def'],['Speed','spd'],['Dexterity','dex']].map(r=>{const v=bs[{str:'strength',def:'defense',spd:'speed',dex:'dexterity'}[r[1]]]||0;
+  return '<div class="stat"><div class="h"><span>'+r[0]+'<div class="m">'+(H.length>1?chg(v,fk(r[1])):'')+'</div></span><b>'+num(v)+'</b></div>'+gsum(r[1],v)+chart(r[1],cf,'red',80)+'</div>'}).join('')||'No battle stats returned. The key may need Limited Access.';
+ // stocks
+ $('sv').textContent=fmt(sv);$('svc').textContent='Profit or loss against your purchase prices: '+fmt(sv-cost)+' ('+sg(pc(sv,cost))+')';$('svs').innerHTML=chart('sv',n=>'$'+cf(n),'green')+'<div class="m" style="margin-top:8px">Profit or loss over time</div>'+chart('sp',n=>'$'+cf(n),'gold',90);
+ $('hold').innerHTML=rows.map(r=>ih(sico(r.a),r.a,num(r.sh)+' shares',fmt(r.val),'<span class="'+(r.pl>=0?'up':'down')+'">'+sg(r.pl)+'</span>')+'<div class="dx" hidden>'+kv([['Price',r.p.toFixed(2)]])+sinfo((t.stocks||{})[r.id],r.sh)+'</div>').join('')||'<div class="m">No stocks owned.</div>';
+ const L=[],hv={};own.forEach(o=>hv[o.stock_id]=o.total_shares);
+ Object.entries(t.stocks||{}).forEach(([id,s])=>{const bn=s.benefit||{},B=bn.requirement,fr=bn.frequency;if(!B||!fr||bn.type==='passive')return;
+  const m=(bn.description||'').match(/^\$([\d,]+)$/),w=m?parseInt(m[1].replace(/,/g,''))*7/fr:(V[s.acronym]||0);if(!w)return;
+  const o=hv[id]||0;let k=0;while(B*(Math.pow(2,k+1)-1)<=o)k++;const need=B*(Math.pow(2,k+1)-1)-o,c=need*s.current_price;
+  L.push({a:s.acronym,need,c,k:k+1,w,roi:w*52/c*100,ok:c<=BUDGET})});
+ L.sort((x,y)=>y.roi-x.roi);const bp=L.find(x=>x.ok)||L[0];
+ $('best').innerHTML=bp?'<div style="display:flex;gap:12px;align-items:center">'+sico(bp.a)+'<div class="big">Buy '+num(bp.need)+' '+bp.a+'</div></div><div class="m">Increment '+bp.k+'. Cost '+fmt(bp.c)+'. Worth about '+fmt(bp.w)+' a week, '+bp.roi.toFixed(1)+'% a year.'+(bp.ok?'':' You cannot afford it yet.')+'</div>':'No data.';
+ $('nb').innerHTML='<tr><th>Stock</th><th>Buy</th><th>Cost</th><th>Per year</th><th></th></tr>'+L.slice(0,10).map(x=>'<tr><td>'+x.a+' #'+x.k+'</td><td>'+num(x.need)+'</td><td>'+fmt(x.c)+'</td><td>'+x.roi.toFixed(1)+'%</td><td>'+(x.ok?'<span class="ok">can buy</span>':'')+'</td></tr>').join('');
+ // bank
+ const cb=u.city_bank||{};
+ $('bank').innerHTML=bank?'<div class="m">Invested in the city bank</div><div class="big">'+fmt(bank)+'</div><div class="m">Pays out in '+dur(cb.time_left||0)+'. Change since first reading: '+fmt(bank-(fk('bk')||bank))+'</div>'+chart('bk',n=>'$'+cf(n),'gold'):'Nothing invested in the city bank.';
+ const rt=(bk&&bk.bank)||null;$('rates').innerHTML=rt?'<tr><th>Term</th><th>Rate from Torn</th></tr>'+Object.entries(rt).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'%</td></tr>').join(''):'<tr><td class="m">Bank rates unavailable.</td></tr>';
+ // flight
+ clearInterval(timer);const tr=u.travel||{};
+ const tick=()=>{const left=(tr.timestamp||0)-Math.floor(Date.now()/1000);
+  if(!tr.destination||tr.destination==='Torn'||left<=0){$('fly').textContent=tr.destination&&tr.destination!=='Torn'?'Landed in '+tr.destination+'.':'You are in Torn. No flight active.';clearInterval(timer);return}
+  $('fly').textContent='Flying to '+tr.destination+'. Lands in '+Math.floor(left/60)+' min '+left%60+' s.'};
+ tick();timer=setInterval(tick,1000);
+ $('twarn').hidden=!TW.length;$('twarn').innerHTML=TW.map(x=>'<div class="'+x[0]+'">'+esc(x[1])+'</div>').join('')+(TW.length?'<div class="m" style="margin-top:6px">The return time uses the Flight speed setting below.</div>':'');
+ // crime
+ const ps=u.personalstats||{},ck=['criminaloffenses','vandalism','theft','counterfeiting','fraud','illicitservices','cybercrime','extortion','illegalproduction','organisedcrimes','bountiesplaced','jailed','peoplebusted','failedbusts','arrestsmade','hospital'];
+ const nm=k=>k.replace(/([a-z])([a-z]*)/,(m,a,b)=>a.toUpperCase()+b);
+ $('crime').innerHTML=ck.filter(k=>ps[k]!==undefined).map(k=>'<div class="row"><span>'+nm(k)+'</span><b>'+num(ps[k])+'</b></div>').join('')||'No crime stats returned.';
+ // faction
+ let fh='';
+ if(fw&&fw._e)fh='Faction data unavailable: '+fw._e;else if(fw){fh='<div class="row"><span>Faction</span><b>'+(fw.name||'')+'</b></div>';
+  const rw=Object.values(fw.rankedwars||{}).sort((a,b)=>(b.war.start||0)-(a.war.start||0)).slice(0,3);
+  fh+=rw.map(r=>{const fs=Object.values(r.factions||{});const now=Date.now()/1000,st=r.war.end?'ended':r.war.start>now?'starts '+new Date(r.war.start*1000).toLocaleString():'active';
+   return '<div class="row"><span>'+fs.map(x=>x.name+' '+num(x.score||0)).join(' vs ')+'<div class="m">Target '+num(r.war.target||0)+', '+st+'</div></span></div>'}).join('')||'<div class="m">No ranked wars on record.</div>'}
+ $('fac').innerHTML=fh;
+ const cr=(oc&&oc.crimes)||[];
+ try{render2(u,t,sv)}catch(e){console.log(e)}
+ restoreView();
+ setTimeout(paintAll,0);
+ $('oc').innerHTML=oc&&oc._e?'<tr><td class="m">Organized crimes unavailable: '+oc._e+'</td></tr>':'<tr><th>Crime</th><th>Status</th><th>Slots</th><th>Ready</th></tr>'+cr.map(c=>{const sl=c.slots||[];return '<tr><td>'+c.name+' (L'+(c.difficulty||'?')+')</td><td>'+c.status+'</td><td>'+sl.filter(s=>s.user).length+'/'+sl.length+'</td><td>'+(c.ready_at?new Date(c.ready_at*1000).toLocaleString():'')+'</td></tr>'}).join('');
+}
+function initNav(){const tabs=[...document.querySelectorAll('section[data-t]')].map(s=>s.dataset.t);
+ if(!$('nav').children.length)$('nav').innerHTML=tabs.map(x=>'<button data-t="'+x+'"><svg viewBox="0 0 24 24">'+IC[x]+'</svg>'+x+(x==='Map'?'<em class="bt">BETA</em>':'')+'</button>').join('');
+ $('nav').onclick=ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.t)};
+ show(window._tab&&tabs.indexOf(window._tab)>-1?window._tab:tabs[0])}
+const DEF={brate:1.04,bdays:7,don:25000000,ptv:45000};
+const mv=k=>k in MON?MON[k]:(DEF[k]||0);
+const minp=(k,l)=>'<div class="row"><span>'+l+'</span><input class="mi" data-m="'+k+'" type="number" value="'+mv(k)+'" style="width:140px"></div>';
+function saveTR(){ls.set('ttrade',JSON.stringify(TR))}
+function renderTrades(){
+ const g={};TR.forEach(x=>{const m=x.d.slice(0,7),o=g[m]||(g[m]={n:0,b:0,s:0});o.n++;o.b+=x.s*x.b;o.s+=x.s*x.p});
+ $('tsum').innerHTML='<tr><th>Month</th><th>Sales</th><th>Bought</th><th>Sold</th><th>Profit</th></tr>'+Object.keys(g).sort().reverse().map(m=>{const o=g[m],pr=o.s-o.b;return '<tr><td>'+m+'</td><td>'+o.n+'</td><td>'+fmt(o.b)+'</td><td>'+fmt(o.s)+'</td><td class="'+(pr>=0?'up':'down')+'">'+fmt(pr)+' ('+sg(pc(o.s,o.b))+')</td></tr>'}).join('');
+ $('tlist').innerHTML=TR.slice().reverse().slice(0,10).map(x=>'<div class="row"><span>'+x.a+' '+num(x.s)+' shares<div class="m">'+x.d+' - bought '+x.b+', sold '+x.p+'</div></span><b class="'+(x.p>=x.b?'up':'down')+'">'+fmt(x.s*(x.p-x.b))+'</b></div>').join('')}
+$('tadd').onclick=()=>{const a=$('ta').value.trim().toUpperCase(),sh=+$('ts').value,b=+$('tb').value,p=+$('tp').value,d=$('td').value||new Date().toISOString().slice(0,10);
+ if(!a||!sh||!b||!p)return;TR.push({a:a,s:sh,b:b,p:p,d:d});saveTR();['ta','ts','tb','tp'].forEach(i=>$(i).value='');renderTrades()};
+function render2(u,t,sv){
+ const px=EX.px&&!EX.px._e?EX.px:{},ae=EX.ae&&!EX.ae._e?EX.ae:{},n=u.networth||{},now=Math.floor(Date.now()/1000),cd=u.cooldowns||{},cb=u.city_bank||{},tr=u.travel||{},st=px.status||{};
+ const lf=(tr.timestamp||0)-now;
+ $('timers').innerHTML=[['Flight',lf>0?lf:0,'Time until you land. You cannot act in Torn until the flight ends.',UR.trv],['Hospital or jail',['Hospital','Jail'].indexOf(st.state)>=0?Math.max(0,(st.until||0)-now):0,'Time until you are released.',UR.hosp],['Drug (Xanax)',cd.drug,'Cooldown after any drug, such as Xanax. You cannot take another drug until it ends.',UR.item],['Booster (beer)',cd.booster,'Cooldown after alcohol, energy drinks and other boosters. Beer uses it.',UR.item],['Medical',cd.medical,'Cooldown after using medical items.',UR.item],['Bank payout',cb.time_left,'Time until your city bank investment pays out.',UR.bank],['Education',px.education_timeleft,'Time left on your current course.',UR.edu]].map(r=>trow(r[0],r[1],r[2],r[3])).join('');
+ try{iSearch()}catch(e){}
+ try{nextUp(u,px,LAST&&LAST[4])}catch(e){$('nextup').innerHTML='<div class="bad">Next up failed: '+esc(e.message)+'</div>'}
+ let sd=0;const own={};Object.values(u.stocks||{}).forEach(o=>own[o.stock_id]=o.total_shares);const M=[];
+ Object.entries(t.stocks||{}).forEach(([id,s])=>{const bn=s.benefit||{},B=bn.requirement,fr=bn.frequency,o=own[id]||0,m=(bn.description||'').match(/^\$([\d,]+)$/),
+  w=B&&fr&&bn.type!=='passive'?(m?parseInt(m[1].replace(/,/g,''))*7/fr:(V[s.acronym]||0)):0,cost=(B||0)*s.current_price;
+  if(w&&o>=B){let k=0;while(B*(Math.pow(2,k+1)-1)<=o)k++;sd+=w/7*k}
+  M.push({a:s.acronym,n:s.name,p:s.current_price,f:s.forecast||'',av:s.total_shares?s.available_shares/s.total_shares*100:0,c:cost,d:sinfo(s,o),y:w&&cost?w*52/cost*100:-1})});
+ M.sort((a,b)=>b.y-a.y);
+ $('mkt').innerHTML=M.map(r=>ih(sico(r.a),r.a,'$'+r.p.toFixed(2),r.y>0?'<span class="up">'+r.y.toFixed(1)+'%</span>':'<span class="m">n/a</span>',r.y>0?'a year':'')+'<div class="dx" hidden>'+kv([['One block',fmt(r.c)],['Available',r.av.toFixed(1)+'%']])+r.d+'</div>').join('');
+ const bank=cb.amount||0,bd=bank*(mv('brate')/100)/(mv('bdays')||7),xp=(ITEMS[206]||{}).market_value||0;
+ nwPaint(u);
+ const tot=n.total||1,NL={wallet:'Cash on hand',bank:'City bank',points:'Points',cayman:'Cayman bank',vault:'Vault',piggybank:'Piggy bank',items:'Inventory',displaycase:'Display case',bazaar:'Bazaar',trade:'Trades',itemmarket:'Item market',properties:'Properties',stockmarket:'Stocks',auctionhouse:'Auction house',company:'Company',bookie:'Bookie',enlistedcars:'Race cars',loan:'Loan',unpaidfees:'Unpaid fees',pending:'Pending'};
+ try{nwOwnSave(n)}catch(e){}
+ $('mnw').innerHTML=nwCatHtml(n,NL,tot);
+ const cyv=u.cayman_bank!==undefined?u.cayman_bank:(n.cayman||0),cyh=H.find(x=>x.cy!==undefined),inCy=tr.destination==='Cayman Islands'&&lf<=0,ct=T.cay;
+ $('mof').innerHTML=(u.cayman_bank===undefined&&n.cayman===undefined)?'<div class="m">Offshore bank data was not returned. The key may need access to money and net worth.</div>':'<div class="m">Balance in the Cayman Islands bank</div><div class="big">'+fmt(cyv)+'</div><div class="m">'+(n.total?(cyv/n.total*100).toFixed(1)+'% of your net worth. ':'')+(cyh?chg(cyv,cyh.cy,1):chg(0,undefined))+'</div>'+chart('cy',z=>'$'+cf(z),'blue',90)+'<div class="row"><span>Where you are</span><b>'+(inCy?'In the Cayman Islands':'Not there')+'</b></div><div class="row"><span>Flight</span><b>'+ct[1]+' min each way</b></div><div class="row"><span>Ticket (standard)</span><b>'+fmt(ct[2])+' each way</b></div><div class="m">You can deposit or withdraw only while you are in the Cayman Islands. This money is not in your wallet, so nobody can mug it.</div><span class="lk" data-go="'+UR.trv+'" style="display:inline-block;margin:8px 0 0">Open travel agency &#8599;</span>';
+ renderHunt(u);
+ const cur=k=>{let e=null;H.forEach(x=>{if(x[k]!==undefined)e=x});return e},ago=(k,d)=>{let e=null;H.forEach(x=>{if(x[k]!==undefined&&x.t<=Date.now()-d*864e5)e=x});return e||H.find(x=>x[k]!==undefined)};
+ const gt=[['Total','tot'],['Strength','str'],['Defense','def'],['Speed','spd'],['Dexterity','dex']],cell=(k,d)=>{const c=cur(k),e=ago(k,d);if(!c||!e||c===e)return 'n/a';const g=c[k]-e[k];return (g>=0?'+':'-')+cf(Math.abs(g))};
+ $('gain').innerHTML='<tr><th>Stat</th><th>24h</th><th>7 days</th><th>30 days</th><th>In 30 days</th></tr>'+gt.map(r=>{const c=cur(r[1]),e=ago(r[1],30),dy=c&&e?(c.t-e.t)/864e5:0,f=dy>0.5?cf(c[r[1]]+(c[r[1]]-e[r[1]])/dy*30):'n/a';return '<tr><td>'+r[0]+'</td><td>'+cell(r[1],1)+'</td><td>'+cell(r[1],7)+'</td><td>'+cell(r[1],30)+'</td><td>'+f+'</td></tr>'}).join('');
+ const me=px.player_id,at=Object.values(ae.attacks||{}).sort((a,b)=>b.timestamp_ended-a.timestamp_ended).slice(0,15);
+ $('atk').innerHTML=at.map(a=>{const mine=a.attacker_id==me,o=mine?a.defender_name:a.attacker_name,ff=a.modifiers&&(a.modifiers.fair_fight||a.modifiers.fairFight);
+  return '<div class="row"><span>'+(mine?'You attacked ':'Attacked by ')+(o||'someone')+'<div class="m">'+new Date(a.timestamp_ended*1000).toLocaleString()+' - '+a.result+'</div></span><b>'+(a.respect_gain?'+'+(+a.respect_gain).toFixed(2):'')+(ff?' FF '+ff:'')+'</b></div>'}).join('')||'<div class="m">No attacks returned.</div>';
+ $('evt').innerHTML=Object.values(ae.events||{}).sort((a,b)=>b.timestamp-a.timestamp).slice(0,15).map(x=>'<div class="row"><span>'+String(x.event).replace(/<[^>]+>/g,'')+'<div class="m">'+new Date(x.timestamp*1000).toLocaleString()+'</div></span></div>').join('')||'<div class="m">No events returned.</div>';
+ renderTrades();
+ alarmSync({flight:['Flight landed',lf>0?lf:0],hosp:['Out of hospital or jail',['Hospital','Jail'].indexOf(st.state)>=0?Math.max(0,(st.until||0)-now):0],drug:['Drug cooldown over',cd.drug],booster:['Booster cooldown over',cd.booster],medical:['Medical cooldown over',cd.medical],bank:['Bank payout ready',cb.time_left],edu:['Course finished',px.education_timeleft],energy:['Energy full',(u.energy||{}).fulltime],nerve:['Nerve full',(u.nerve||{}).fulltime]});priceAlarms(t)}
+/* Next up: bars, cooldowns, organized crime, bank and course in one list sorted by time */
+const clk=ms=>{const d=new Date(ms),t=new Date(),td=d.toDateString()===t.toDateString();return (td?'Today':d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}))+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+function nextUp(u,px,oc){
+ const now=Math.floor(Date.now()/1000),cd=u.cooldowns||{},cb=u.city_bank||{},E=[],N=[];
+ [['energy','Energy full'],['nerve','Nerve full'],['happy','Happy full'],['life','Life full']].forEach(r=>{const s=(u[r[0]]||{}).fulltime;if(s>0)E.push([r[1],s])});
+ [['drug','Drug cooldown'],['booster','Booster cooldown'],['medical','Medical cooldown']].forEach(r=>{if(cd[r[0]]>0)E.push([r[1],cd[r[0]]])});
+ if(cb.time_left>0)E.push(['Bank payout',cb.time_left]);
+ if(EX.px&&EX.px._e)N.push('Course end and organized crime need your profile data, which failed: '+EX.px._e);
+ else{if(px.education_timeleft>0)E.push(['Course',px.education_timeleft]);
+  const me=px.player_id;
+  if(!oc)N.push('Organized crime time is not loaded.');
+  else if(oc._e)N.push(/error 7\b/.test(oc._e)?'No organized crime time. Your key most likely has no faction API access.':'Organized crime time unavailable: '+oc._e);
+  else if(!me)N.push('Organized crime time needs your player ID, which did not load.');
+  else{const mine=(oc.crimes||[]).filter(c=>(c.slots||[]).some(x=>x.user&&x.user.id==me));
+   if(!mine.length)N.push('You are not in an organized crime that is open now.');
+   mine.forEach(c=>{const s=(c.ready_at||0)-now;
+    if(s>0)E.push(['Organized crime starts: '+c.name,s]);
+    else if(c.ready_at)N.push('Organized crime '+c.name+' is ready to start now.');
+    else N.push('Organized crime '+c.name+' has no start time yet. Status: '+c.status+'.')})}}
+ E.sort((a,b)=>a[1]-b[1]);
+ $('nextup').innerHTML=(E.length?E.map(e=>'<div class="tmr"><span>'+esc(e[0])+'<div class="m">'+clk((now+e[1])*1000)+'</div></span>'+tm(e[1])+'</div>').join(''):'<div class="m">Nothing is counting down right now.</div>')+N.map(x=>'<div class="m" style="margin-top:6px">'+esc(x)+'</div>').join('')}
+/* Travel return warning: flag a flight home that would land after a drug or booster cooldown ends */
+const TN={};Object.keys(T).forEach(k=>TN[T[k][0].toLowerCase()]=k);
+function travelWarn(u){
+ const tr=u.travel||{},dest=tr.destination,now=Math.floor(Date.now()/1000);
+ if(!dest||dest==='Torn')return [];
+ const t=T[TN[String(dest).toLowerCase()]];
+ if(!t)return [['warn','You are abroad in '+dest+'. This tool does not know the flight time home, so it cannot check your cooldowns.']];
+ const mins=Math.round(t[1]*(+($('mode')||{}).value||1)),from=Math.max(now,tr.timestamp||0),land=from+mins*60,cd=u.cooldowns||{},out=[];
+ const L=['drug','booster'].filter(k=>cd[k]>0);
+ if(!L.length)return [['ok','The flight home from '+dest+' takes '+mins+' min. No drug or booster cooldown is running.']];
+ L.forEach(k=>{const end=now+cd[k],gap=Math.round((land-end)/60);
+  out.push(gap>0?['warn','Return warning: your '+k+' cooldown ends '+clk(end*1000)+'. The flight home would land '+clk(land*1000)+', '+gap+' min later. '+(from>now?'This counts from your landing in '+dest+'.':'This counts if you leave now.')]:['ok','The flight home from '+dest+' would land '+clk(land*1000)+', before your '+k+' cooldown ends '+clk(end*1000)+'.'])});
+ return out}
+/* Item lookup: market value, sell price and circulation from the Torn item list already loaded */
+function iSearch(){
+ const q=$('isq').value.trim().toLowerCase(),m=$('ism'),o=$('isr'),list=Object.keys(ITEMS).map(id=>Object.assign({id:id},ITEMS[id]));
+ if(!list.length){m.textContent='Item data has not loaded yet. Open Settings and load your data first.';o.innerHTML='';return}
+ if(q.length<2){m.textContent=q?'Type at least 2 letters.':list.length+' items loaded. Type a name to search.';o.innerHTML='';return}
+ const sc=x=>{const n=String(x.name||'').toLowerCase();return n===q?0:n.indexOf(q)===0?1:n.indexOf(q)>-1?2:9},R=list.map(x=>({x:x,s:sc(x)})).filter(r=>r.s<9).sort((a,b)=>a.s-b.s||(b.x.market_value||0)-(a.x.market_value||0));
+ m.textContent=R.length?(R.length>10?R.length+' matches. Showing the first 10.':R.length+' match'+(R.length>1?'es':'')+'.'):'';
+ o.innerHTML=R.length?R.slice(0,10).map(r=>{const x=r.x;return '<div class="stat"><div class="h"><span>'+esc(x.name)+'<div class="m">'+esc(x.type||'')+(x.id?' - item '+esc(x.id):'')+'</div></span><b>'+(x.market_value?fmt(x.market_value):'n/a')+'</b></div><div class="row"><span class="m">Sell price</span><span>'+(x.sell_price?fmt(x.sell_price):'n/a')+'</span></div><div class="row"><span class="m">In circulation</span><span>'+(x.circulation?num(x.circulation):'n/a')+'</span></div></div>'}).join(''):'<div class="m">No item matches "'+esc($('isq').value.trim())+'". Check the spelling.</div>'}
+$('isq').addEventListener('input',iSearch);
+/* Backup and restore: everything saved on this device except API keys */
+const BK=['thist','tmon','ttrade','trr','tbf3','tnwhist2','tnwcat','tnwown','talarm','rth','hskill','hgain','tmode','ttravel','tct'],BKA=['thist','ttrade','bookie-log'],BKJ=['tct','ttravel','tmon','trr','tnwhist2','tnwcat','tnwown','talarm'];
+let BKP=null;
+function bkMsg(t,bad){const m=$('bkm');m.className=bad?'bad':'m';m.textContent=t}
+function bkReset(){BKP=null;$('bki').textContent='Import backup';$('bkc').hidden=true}
+$('bkx').onclick=async()=>{bkReset();
+ try{const d={};BK.forEach(k=>{const v=ls.get(k);if(v!==null)d[k]=v});const n=Object.keys(d).length;
+  if(!n){bkMsg('Nothing is saved on this device yet, so there is nothing to export.',1);return}
+  const name='torn-tracker-backup-'+new Date().toISOString().slice(0,10)+'.json',text=JSON.stringify({app:'torn-tracker',version:1,saved:new Date().toISOString(),data:d});
+  try{const f=new File([text],name,{type:'application/json'});
+   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Torn Tracker backup'});bkMsg('Shared '+n+' saved items. API keys were left out.');return}catch(e){if(e&&e.name==='AbortError'){bkMsg('Export cancelled.');return}}}}catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.style.display='none';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);bkMsg('Exported '+n+' saved items. API keys were left out.')}
+ catch(e){bkMsg('Export failed: '+e.message,1)}};
+$('bki').onclick=()=>{if(BKP)bkApply();else $('bkf').click()};
+$('bkc').onclick=()=>{bkReset();bkMsg('Import cancelled. Nothing changed.')};
+$('bkf').onchange=()=>{const f=$('bkf').files[0];try{$('bkf').value=''}catch(e){}if(!f)return;bkReset();
+ const r=new FileReader();r.onerror=()=>bkMsg('Could not read that file.',1);
+ r.onload=()=>{try{let j;try{j=JSON.parse(r.result)}catch(e){throw new Error('That file is not valid JSON.')}
+   if(!j||j.app!=='torn-tracker'||!j.data||typeof j.data!=='object')throw new Error('That is not a Torn Tracker backup file.');
+   const d={};BK.forEach(k=>{if(typeof j.data[k]==='string')d[k]=j.data[k]});
+   const n=Object.keys(d).length;if(!n)throw new Error('The backup file holds no saved data.');
+   Object.keys(d).forEach(k=>{if(BKA.indexOf(k)>-1||BKJ.indexOf(k)>-1){let v;try{v=JSON.parse(d[k])}catch(e){throw new Error('The backup is damaged at "'+k+'". Nothing was changed.')}
+    if(BKA.indexOf(k)>-1?!Array.isArray(v):(!v||typeof v!=='object'||Array.isArray(v)))throw new Error('The backup is damaged at "'+k+'". Nothing was changed.')}});
+   BKP=d;$('bki').textContent='Confirm import';$('bkc').hidden=false;
+   bkMsg('Backup'+(j.saved?' from '+new Date(j.saved).toLocaleString():'')+' holds '+n+' saved items. Tap Confirm import to replace the matching data on this device. Your API keys stay as they are.')}
+  catch(e){bkReset();bkMsg(e.message,1)}};r.readAsText(f)};
+function bkApply(){const d=BKP;if(!d)return;const old={};
+ try{if(d.talarm){const nt=(JSON.parse(d.talarm)||{}).topic;if(nt!==AS.topic){Object.values(SCH).forEach(cancel);localStorage.setItem('tsched','{}')}}
+  Object.keys(d).forEach(k=>{old[k]=localStorage.getItem(k);localStorage.setItem(k,d[k])});
+  window._bkl=true;bkReset();bkMsg('Backup restored. Reloading...');setTimeout(()=>location.reload(),500)}
+ catch(e){Object.keys(old).forEach(k=>{try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,old[k])}catch(x){}});bkReset();bkMsg('Import failed: '+e.message+'. Your earlier data was put back.',1)}}
+/* Home screen install: register the service worker */
+(function(){const m=$('swm');
+ if(!('serviceWorker' in navigator)){m.textContent='Offline cache is not available in this browser. Home screen install still works.';return}
+ if(location.protocol!=='https:'&&location.hostname!=='localhost'){m.textContent='Offline cache needs the https address of your Netlify site.';return}
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(()=>{m.textContent='Offline cache is on. The page still opens with no signal, but your data needs a connection.'}).catch(e=>{m.textContent='Offline cache could not start: '+e.message+'. Home screen install still works.'}))})();
+function show(t){const rq=t;if(!KEY&&t!=='Settings'&&t!=='Map'&&t!=='Wiki'){t='Settings';$('err').textContent='Add your API key to see your data.'}const ch=window._tab!==t;window._tab=t;if(rq===t)ls.set('tlast',t);document.documentElement.style.setProperty('--ac',AC[t]||'#6f93ff');if(ch)window.scrollTo(0,0);document.querySelectorAll('section[data-t]').forEach(s=>s.hidden=s.dataset.t!==t);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+
+/* Leave to the Torn app and come back to the same tab and scroll position */
+function saveView(){if(!window._tab)return;ls.set('tview',JSON.stringify({t:window._tab,y:Math.round(window.scrollY||0),at:Date.now()}))}
+function goTo(url){saveView();const a=document.createElement('a');a.href=url;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),0)}
+let userMoved=false;['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{userMoved=true},{passive:true,once:true}));
+function restoreView(){if(!RV)return;const v=RV;RV=null;ls.del('tview');if(Date.now()-v.at>216e5||v.t!==window._tab||!v.y)return;[80,700,2000].forEach(ms=>setTimeout(()=>{if(!userMoved)window.scrollTo(0,v.y)},ms))}
+addEventListener('pagehide',saveView);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveView()});
+/* Hunting */
+function huntApi(){const j=EX.sk;if(!j||j._e)return null;const s=j.skills!==undefined?j.skills:j,pick=x=>{if(x===null||x===undefined)return null;if(typeof x==='object')return pick(x.level!==undefined?x.level:x.value!==undefined?x.value:x.skill);const q=parseFloat(String(x).replace(',','.'));return isNaN(q)?null:q};
+ if(Array.isArray(s)){const it=s.find(x=>x&&/hunt/i.test((x.slug||'')+' '+(x.name||'')));return it?pick(it):null}
+ if(s&&typeof s==='object'){const k=Object.keys(s).find(k=>/hunt/i.test(k));return k?pick(s[k]):null}
+ return null}
+function huntSkill(){const a=huntApi();if(a!==null)return a;const m=pd(ls.get('hskill')||'');return m>=1?m:null}
+/* Skill gained per hunt. Estimate from Torn Wiki figures: about 1.0 at skill 1, 0.025 at 40, 0.0003 at 99. */
+function hg(s){s=Math.min(99,Math.max(1,s));const a=s<40?[1,1,40,.025]:[40,.025,99,.0003],f=(s-a[0])/(a[2]-a[0]);return Math.exp(Math.log(a[1])+f*(Math.log(a[3])-Math.log(a[1])))}
+function hunts(s,to,k){let n=0;while(s<to&&n<400000){s+=hg(s)*k;n++}return n}
+function renderHunt(u){
+ const el=$('hunt');if(!el)return;
+ const s=huntSkill(),api=huntApi()!==null,en=u.energy||{current:0,maximum:0},tr=u.travel||{},lf=(tr.timestamp||0)-Math.floor(Date.now()/1000),inSA=/south africa/i.test(tr.destination||'')&&lf<=0,sa=T.sou;
+ const gin='<div><div class="m">Skill gained per hunt (from your last hunt result)</div><input data-h="hgain" type="text" inputmode="decimal" autocomplete="off" value="'+esc(ls.get('hgain')||'')+'" placeholder="e.g. 0.0210"></div>';
+ const sin='<div><div class="m">Hunting skill (the API did not return it)</div><input data-h="hskill" type="text" inputmode="decimal" autocomplete="off" value="'+esc(ls.get('hskill')||'')+'" placeholder="e.g. 39.45"></div>';
+ const go='<span class="lk" data-go="'+UR.trv+'" style="display:inline-block;margin:8px 0 0">Open travel agency &#8599;</span>';
+ if(s===null){el.innerHTML='<div class="m">Hunting skill was not returned'+(EX.sk&&EX.sk._e?' ('+esc(EX.sk._e)+')':'')+'. Type your skill below, or use a key that can read skills.</div><div class="two" style="margin-top:10px">'+sin+gin+'</div>'+go;return}
+ const lvl=Math.floor(s),pct=(s-lvl)*100,est=hg(s),g=pd(ls.get('hgain')||''),k=g>0?g/est:1,gain=est*k,ses=s<25?'Beginner':s<75?'Standard':'Advanced',hn=Math.floor((en.current||0)/10);
+ let rows='',from=s;
+ if(s<100){for(let i=1;i<=3&&lvl+i<=100;i++){const to=lvl+i,n=hunts(from,to,k);rows+='<tr><td>Skill '+to+'</td><td>'+num(n)+'</td><td>'+num(n*10)+'</td><td>'+fmt(n*500)+'</td></tr>';from=to}}
+ el.innerHTML='<div class="m">Hunting skill (XP)</div><div class="big">'+s.toFixed(2)+'</div><div class="m">Level '+lvl+(s<100?', '+pct.toFixed(0)+'% of the way to level '+(lvl+1):', maximum reached')+'</div>'
+ +'<div class="pb"><i><u style="width:'+Math.min(100,pct)+'%;background:var(--green)"></u></i></div>'
+ +(rows?'<div class="sc"><table><tr><th>Target</th><th>Hunts</th><th>Energy</th><th>Cost</th></tr>'+rows+'</table></div><div class="m">Each hunt costs 10 energy and $500.</div>':'')
+ +'<div class="row"><span>Energy now</span><b>'+(en.current||0)+' / '+(en.maximum||0)+' ('+hn+' hunts)</b></div>'
+ +'<div class="row"><span>Skill gain per hunt</span><b>'+gain.toFixed(4)+(g>0?'':' (estimate)')+'</b></div>'
+ +'<div class="row"><span>Suggested session</span><b>'+ses+'</b></div>'
+ +'<div class="row"><span>In South Africa now</span><b>'+(inSA?'Yes':'No')+'</b></div>'
+ +'<div class="row"><span>Flight to South Africa</span><b>'+sa[1]+' min each way</b></div>'
+ +'<div class="row"><span>Ticket (standard)</span><b>'+fmt(sa[2])+' each way</b></div>'
+ +'<div class="m" style="margin-top:8px">Hunting skill over time</div>'+chart('hs',z=>z.toFixed(2),'green',90)
+ +'<div class="two" style="margin-top:10px">'+(api?'':sin)+gin+'</div>'
+ +'<div class="m" style="margin-top:8px">'+(g>0?'Gain uses the value you typed.':'Gain is an estimate from Torn Wiki figures. Torn does not publish the exact formula, so type the gain from your last hunt result for a closer number.')+' Gain per hunt falls as skill rises. Skill 0 to 100 takes about 164,000 energy in total (Torn Wiki). Suggested session follows the wiki: Beginner to the mid-20s, Standard to the mid-70s, then Advanced.</div>'+go}
+document.addEventListener('change',e=>{const t=e.target,h=t.dataset&&t.dataset.h;if(h){const v=t.value.trim();if(v)ls.set(h,v);else ls.del(h);if(LAST)render.apply(null,LAST)}});
+
+/* Net worth for each day, from Torn personal stats snapshots (stat: networth) */
+let NWH={busy:false,note:''};
+const utcDay=sec=>new Date(sec*1000).toISOString().slice(0,10);
+const nwCache=()=>{try{return JSON.parse(ls.get('tnwhist2')||'{}')}catch(e){return{}}};
+function psParse(j){const o={},ts={},ps=j&&j.personalstats;
+ if(Array.isArray(ps))ps.forEach(x=>{if(x&&x.name){o[x.name]=+x.value;if(x.timestamp)ts[x.name]=+x.timestamp}});
+ else if(ps&&typeof ps==='object')(function w(x){Object.keys(x).forEach(k=>{const v=x[k];if(v&&typeof v==='object'){if(v.value!==undefined&&v.timestamp!==undefined){o[k]=+v.value;ts[k]=+v.timestamp}else w(v)}else if(typeof v==='number')o[k]=v})})(ps);
+ return{o:o,ts:ts}}
+async function nwLoad(u){
+ if(NWH.busy||!KEY)return;NWH.busy=true;let err='',fetched=false;
+ try{const C=nwCache(),t0=Math.floor(Date.now()/864e5)*86400,need=[];
+  /* A day is final only when Torn returns a snapshot dated that day. Otherwise ask again after 30 minutes. */
+  for(let i=0;i<=14;i++){const ts=t0-i*86400,c=C[ts];if(!c||(c.v===null&&Date.now()-(c.miss||0)>18e5))need.push(ts)}
+  for(const ts of need){try{const r=psParse(await api('https://api.torn.com/v2/user/personalstats?stat=networth&timestamp='+ts+'&key='+encodeURIComponent(KEY)));
+   fetched=true;const v=r.o.networth,got=Math.floor((r.ts.networth||ts)/86400)*86400;
+   if(isFinite(v))C[got]={t:got,v:v};
+   if(!isFinite(v)||got!==ts)C[ts]={t:ts,v:null,miss:Date.now()}}catch(e){err=e.message;break}}
+  Object.keys(C).forEach(k=>{if(+k<t0-30*86400)delete C[k]});
+  ls.set('tnwhist2',JSON.stringify(C))}catch(e){err=e.message}
+ NWH.note=err;NWH.busy=false;if(fetched&&LAST)render.apply(null,LAST)}
+function nwBuild(u){
+ const C=nwCache(),O=jget('tnwown','{}'),t0=Math.floor(Date.now()/864e5)*86400,B=[];
+ for(let i=14;i>=0;i--){const ts=t0-i*86400,c=C[ts];
+  if(c&&c.v!==null&&c.v!==undefined){B.push({ts:ts,v:+c.v});continue}
+  /* Torn has no snapshot: use this tracker's last reading from the 6 hours before that midnight. */
+  const p=O[utcDay(ts-86400)],l=p&&p.l;
+  if(l&&l.v.total!==undefined&&l.t>=(ts-21600)*1000)B.push({ts:ts,v:l.v.total,own:true})}
+ const cur=u&&u.networth&&u.networth.total;
+ if(cur!==undefined&&B.length)B.push({ts:Math.floor(Date.now()/1000),v:+cur,cur:true});
+ const days=[];
+ for(let i=1;i<B.length;i++){const a=B[i-1],b=B[i];if(a.ts===b.ts)continue;days.push({d:utcDay(a.ts),ch:b.v-a.v,end:b.v,today:!!b.cur,own:!!(a.own||b.own),span:b.cur?Math.floor((t0-a.ts)/86400)+1:Math.round((b.ts-a.ts)/86400)})}
+ return days.reverse()}
+function nwFromH(){const by={},tk=new Date().toISOString().slice(0,10);
+ H.forEach(x=>{if(x.nw===undefined)return;const d=new Date(x.t).toISOString().slice(0,10);(by[d]=by[d]||[]).push(x.nw)});
+ const out=[];let prev=null;
+ Object.keys(by).sort().forEach(d=>{const a=by[d],st=prev!==null?prev:a[0],en=a[a.length-1];out.push({d:d,ch:en-st,end:en,today:d===tk,span:1});prev=en});
+ return out.reverse().slice(0,15)}
+/* Net worth by category, and the change since the start of today (midnight UTC) */
+const NK=['wallet','bank','points','cayman','vault','piggybank','items','displaycase','bazaar','trade','itemmarket','properties','stockmarket','auctionhouse','company','bookie','enlistedcars','loan','unpaidfees','pending'];
+let NCB={busy:false,note:'',fail:0};
+const jget=(k,d)=>{try{return JSON.parse(ls.get(k)||d)}catch(e){return JSON.parse(d)}};
+const hm=ms=>new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+async function nwCatLoad(){
+ if(NCB.busy||!KEY)return;const t0=Math.floor(Date.now()/864e5)*86400,C=jget('tnwcat','{}');
+ const S=nwCache()[t0];if(!S||S.v===null||(C[t0]&&C[t0].v.total===S.v)||Date.now()-NCB.fail<18e5)return;
+ NCB.busy=true;let err='';const v={};
+ try{const names=['networth'].concat(NK.map(k=>'networth'+k));
+  for(let i=0;i<names.length;i+=10){const o=psParse(await api('https://api.torn.com/user/?selections=personalstats&stat='+names.slice(i,i+10).join(',')+'&timestamp='+t0+'&key='+encodeURIComponent(KEY))).o;
+   Object.keys(o).forEach(k=>{if(isFinite(o[k]))v[k==='networth'?'total':k.replace(/^networth/,'')]=o[k]})}
+  if(v.total===undefined||Object.keys(v).length<2)throw new Error('Torn returned no net worth categories for that day.');
+  if(v.total!==S.v){NCB.fail=Date.now()}C[t0]={t:t0,v:v};Object.keys(C).forEach(k=>{if(+k<t0-5*86400)delete C[k]});ls.set('tnwcat',JSON.stringify(C));NCB.note=''}
+ catch(e){err=e.message;NCB.fail=Date.now();NCB.note=err}
+ NCB.busy=false;if(LAST)render.apply(null,LAST)}
+function nwOwnSave(n){
+ const O=jget('tnwown','{}'),d=new Date().toISOString().slice(0,10),v={};
+ Object.keys(n).forEach(k=>{if(typeof n[k]==='number'&&isFinite(n[k]))v[k]=n[k]});
+ if(!Object.keys(v).length)return;
+ const r={t:Date.now(),v:v};O[d]=O[d]||{f:r};O[d].l=r;
+ Object.keys(O).sort().slice(0,-30).forEach(k=>delete O[k]);ls.set('tnwown',JSON.stringify(O))}
+function nwBase(){
+ const t0=Math.floor(Date.now()/864e5)*86400,C=jget('tnwcat','{}')[t0];
+ const S=nwCache()[t0];
+ if(C&&C.v&&C.v.total!==undefined&&S&&S.v===C.v.total)return{v:C.v,label:'the start of today (midnight UTC, from Torn history)',src:'torn'};
+ const O=jget('tnwown','{}'),td=new Date().toISOString().slice(0,10),yd=new Date(Date.now()-864e5).toISOString().slice(0,10);
+ if(O[yd]&&O[yd].l)return{v:O[yd].l.v,label:'this tracker\'s last reading yesterday at '+hm(O[yd].l.t),src:'own'};
+ if(O[td]&&O[td].f&&O[td].f.t<Date.now()-6e4)return{v:O[td].f.v,label:'this tracker\'s first reading today at '+hm(O[td].f.t),src:'own'};
+ return null}
+function nwCatHtml(n,NL,tot){
+ const NB=nwBase(),sgn=v=>(v>0?'+':'')+fmt(v),
+  R=Object.keys(NL).filter(k=>n[k]||(NB&&NB.v[k])).sort((a,b)=>Math.abs(n[b]||0)-Math.abs(n[a]||0)).map(k=>({k:k,v:n[k]||0,ch:NB&&NB.v[k]!==undefined?(n[k]||0)-NB.v[k]:null}));
+ let box='';
+ if(!NB)box='<div class="dx">No earlier category reading yet, so no change can be shown. Open this page again after midnight UTC.'+(NCB.note?' Torn history failed: '+esc(NCB.note):'')+'</div>';
+ else{const total=NB.v.total!==undefined?(n.total||0)-NB.v.total:R.reduce((a,r)=>a+(r.ch||0),0),cs=R.filter(r=>r.ch);
+  if(!cs.length||!total)box='<div class="dx"><b>No net change</b> since '+esc(NB.label)+'.'+(cs.length?' Categories moved but cancelled out.':'')+'</div>';
+  else{const dir=total>0?1:-1,by=(a,b)=>Math.abs(b.ch)-Math.abs(a.ch),pool=cs.filter(r=>r.ch*dir>0).sort(by),d=pool[0]||cs.slice().sort(by)[0],off=cs.filter(r=>r.ch*dir<0).sort(by)[0];
+   box='<div class="dx">Since '+esc(NB.label)+', your net worth changed by <b>'+sgn(total)+'</b>. <b>'+NL[d.k]+'</b> drove it: '+sgn(d.ch)+(d.ch*dir>0?(Math.abs(d.ch)>Math.abs(total)?' (more than the whole change, other categories offset it)':' ('+Math.round(d.ch/total*100)+'% of the change)'):'')+'.'+(off&&Math.abs(off.ch)>=Math.abs(total)*.1?' Offset by '+NL[off.k]+': '+sgn(off.ch)+'.':'')+'</div>'}
+  if(NB.src==='own'&&NCB.note)box+='<div class="m" style="margin-bottom:8px">Torn history failed: '+esc(NCB.note)+'</div>'}
+ return box+R.map(r=>'<div class="pb"><div class="t"><span>'+NL[r.k]+(NB?(r.ch===null?' <span class="m">no history</span>':' <span class="'+(r.ch>=0?'up':'down')+'" style="font-size:14px">'+(r.ch?sgn(r.ch):'no change')+'</span>'):'')+'</span><b>'+fmt(r.v)+'</b></div><i><u style="width:'+Math.min(100,Math.abs(r.v)/tot*100)+'%;background:var(--ac)"></u></i></div>').join('')}
+const dLab=d=>new Date(d+'T12:00:00Z').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+function nwPaint(u){
+ const cur=(u.networth||{}).total||0,sg=v=>(v>0?'+':'')+fmt(v);
+ let days=nwBuild(u),src='Torn history';
+ if(!days.length){days=nwFromH();src='this tracker\'s own readings, so older days are missing'}
+ const td=days.find(x=>x.today),past=days.filter(x=>!x.today),yd=new Date(Date.now()-864e5).toISOString().slice(0,10);
+ $('mtd').innerHTML='<div class="m">Net worth now</div><div class="big">'+fmt(cur)+'</div>'
+  +(td?'<div class="m" style="margin-top:8px">'+(td.span>1?'Change over '+td.span+' days, since 00:00 UTC on '+dLab(td.d)+'. Today alone is not available yet.':'Change today so far')+'</div><div class="big '+(td.ch>=0?'up':'down')+'">'+sg(td.ch)+'</div>':'<div class="m" style="margin-top:8px">Today\'s change is not available yet.</div>')
+  +'<div class="m" style="margin-top:8px">Each day runs from midnight UTC, which is Torn time. Daily numbers come from '+esc(src)+'.'+(NWH.note?' Note: '+esc(NWH.note):'')+'</div>';
+ $('mhist').innerHTML=past.length?past.map(x=>{const lab=(x.d===yd?'Yesterday, ':'')+new Date(x.d+'T12:00:00Z').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+  return '<div class="row"><span>'+lab+'<div class="m">Net worth '+fmt(x.end)+((x.span>1?'. This change covers '+x.span+' days.':'')+(x.own?'. Uses this tracker\'s own reading, so it is approximate.':''))+'</div></span><b class="'+(x.ch>=0?'up':'down')+'">'+sg(x.ch)+'</b></div>'}).join(''):'<div class="m">No daily numbers yet. They appear after the first load.</div>'}
+function tvRead(){try{const d=JSON.parse(ls.get('ttravel')||'{}');d.p=d.p||{};return d}catch(e){return {p:{}}}}
+const tvId=()=>EX.px&&!EX.px._e&&EX.px.player_id;
+function tvSave(){const d=tvRead(),v={cap:Math.max(1,Math.floor(+$('cap').value)||15),mode:$('mode').value},id=tvId();d.last=v;if(id)d.p[id]=v;ls.set('ttravel',JSON.stringify(d))}
+function tvApply(){const d=tvRead(),id=tvId(),v=(id&&d.p[id])||(id&&Object.keys(d.p).length?{cap:15,mode:'1'}:d.last);if(!v)return;$('cap').value=v.cap;if([...$('mode').options].some(o=>o.value===v.mode))$('mode').value=v.mode;if(id&&!d.p[id])tvSave()}
+async function trips(){
+ $('terr').textContent='';$('tbl').innerHTML='<div class="m">Loading live foreign stock...</div>';$('pf').innerHTML='';
+ try{const cap=+$('cap').value||15,mult=+$('mode').value,j=await api('https://yata.yt/api/v1/travel/export/'),rows=[];
+  for(const [c,d] of Object.entries(j.stocks||{})){const t=T[c];if(!t)continue;
+   for(const s of d.stocks||[]){const mv=(ITEMS[s.id]||{}).market_value;if(!mv||!s.cost)continue;
+    const q=Math.min(cap,s.quantity,BUDGET?Math.floor(BUDGET/s.cost):cap);if(q<=0)continue;
+    const tc=q*s.cost+2*t[2],profit=mv*q-tc,hrs=2*t[1]*mult/60;
+    rows.push({c:t[0],k:c,n:s.name,id:s.id,q,s:s.cost,mv,tc,profit,ph:profit/hrs,min:Math.round(t[1]*mult),stock:s.quantity})}}
+  rows.sort((a,b)=>b.ph-a.ph);
+  const row=r=>{const cc=CC[r.k]||[r.k,'#6f93ff'],c=r.profit>=0?'up':'down';return ih('<span class="ic" style="--c:'+cc[1]+'">'+cc[0]+'</span>',r.n,r.c+', '+r.min+' min','<span class="'+c+'">'+fmt(r.profit)+'</span>',short(r.ph)+'/h')+'<div class="dx" hidden>'+kv([['In stock',num(r.stock)],['You bring',r.q],['Shop price',fmt(r.s)],['Market value',fmt(r.mv)],['Items cost',fmt(r.q*r.s)],['Cash to take, with tickets',fmt(r.tc)]])+'<span class="lk" data-go="'+UR.trv+'">Open travel agency &#8599;</span></div>'};
+  $('tbl').innerHTML=rows.slice(0,12).map(row).join('')||'<div class="m">No trips found.</div>';
+  $('pf').innerHTML=rows.filter(r=>PF.has(+r.id)&&r.stock>0).slice(0,8).map(row).join('')||'<div class="m">No plushies or flowers in stock abroad right now.</div>';
+ }catch(e){$('terr').textContent='Travel data failed: '+e.message;$('tbl').innerHTML=''}
+}
+{const sm=ls.get('tmode');if(sm&&[...$('mode').options].some(o=>o.value===sm))$('mode').value=sm;tvApply()}
+$('clr').onclick=()=>{ls.del('tkey');$('key').value='';KEY='';$('err').textContent='Key cleared from this device.'};
+$('trv').onclick=trips;$('go').onclick=load;
+
+const AK=[['flight','Flight lands'],['hosp','Out of hospital or jail'],['drug','Drug cooldown'],['booster','Booster cooldown'],['medical','Medical cooldown'],['bank','Bank payout'],['edu','Course finished'],['energy','Energy full'],['nerve','Nerve full']];
+let AS={},SCH={},LOC=[],AX;try{AS=JSON.parse(ls.get('talarm')||'{}');SCH=JSON.parse(ls.get('tsched')||'{}')}catch(e){}
+AS.off=AS.off||{};AS.pa=AS.pa||[];
+let PERR='';const STS={};let SYNC=false,PEND=null;
+const sa=()=>ls.set('talarm',JSON.stringify(AS)),NT=()=>'https://ntfy.sh/'+encodeURIComponent(AS.topic||''),cancel=o=>{if(o&&o.id&&AS.topic&&o.end>Date.now())fetch(NT()+'/'+o.id,{method:'DELETE'}).catch(()=>{})};
+async function push(title,msg,at){if(!AS.topic)return null;try{const h={Title:title,Tags:'alarm_clock',Priority:'high'};if(at)h.At=String(at);const r=await fetch(NT(),{method:'POST',body:msg,headers:h});if(!r.ok){PERR='ntfy answered with error '+r.status+'.';return null}return (await r.json()).id||null}catch(e){PERR='Could not reach ntfy. Check your connection.';return null}}
+function unlock(){try{AX=AX||new(window.AudioContext||window.webkitAudioContext)();AX.resume()}catch(e){}}
+function beep(){if(!AX||AS.mute)return;[0,.3,.6].forEach(d=>{const o=AX.createOscillator(),g=AX.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(AX.destination);o.start(AX.currentTime+d);o.stop(AX.currentTime+d+.2)})}
+function ring(m){beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const b=$('abar');b.textContent=m+' (tap to dismiss)';b.hidden=false}
+$('abar').onclick=()=>{$('abar').hidden=true};document.addEventListener('pointerdown',unlock);
+async function alarmSync(L){if(SYNC){PEND=L;return}SYNC=true;
+ try{await alarmRun(L)}catch(e){PERR='Alarm scheduling failed: '+e.message;drawAlarms()}
+ SYNC=false;if(PEND){const p=PEND;PEND=null;return alarmSync(p)}}
+async function alarmRun(L){const now=Date.now();LOC=[];PERR='';
+ for(const a of AK){const k=a[0],m=L[k]||[],s=m[1],o=SCH[k];
+  if(AS.off[k]||!(s>0)){cancel(o);delete SCH[k];STS[k]='';continue}
+  const end=now+s*1000;LOC.push({k:k,msg:m[0],end:end});
+  if(o&&Math.abs(o.end-end)<9e4){STS[k]='set';continue}
+  cancel(o);delete SCH[k];
+  if(s>10&&s<2.5*86400){
+   if(!AS.topic){STS[k]='notopic';continue}
+   const id=await push(m[0],m[0]+' ('+new Date(end).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+')',Math.floor(end/1000));
+   if(id){SCH[k]={end:end,id:id};STS[k]='set'}else STS[k]='fail'}
+  else STS[k]=s>10?'far':'soon'}
+ ls.set('tsched',JSON.stringify(SCH));drawAlarms()}
+setInterval(()=>LOC.forEach(a=>{if(!a.f&&Date.now()>=a.end){a.f=1;ring(a.msg)}}),1000);
+function priceAlarms(t){let c=0;AS.pa.forEach(x=>{if(x.done)return;const s=Object.values(t.stocks||{}).find(z=>z.acronym===x.a);if(!s)return;if(x.d==='above'?s.current_price>=x.p:s.current_price<=x.p){x.done=1;c=1;const m=x.a+' price '+s.current_price+' is '+x.d+' '+x.p;ring(m);push(m,m)}});if(c){sa();drawAlarms()}}
+function drawAlarms(){if(!$('alist'))return;$('atp').value=AS.topic||'';
+ {const st=$('ast'),f=Object.values(STS).some(x=>x==='fail'),np=Object.values(STS).some(x=>x==='notopic');st.className=(f||PERR)&&AS.topic?'bad':'m';st.textContent=!AS.topic?(np?'No ntfy topic yet. Alarms only ring while this page is open.':''):(f||PERR?(PERR||'ntfy failed.')+' Those alarms ring only while this page is open. The page tries again on the next data load.':'')}
+
+ $('alist').innerHTML=AK.map(a=>{const o=SCH[a[0]],l=LOC.find(x=>x.k===a[0]);return '<div class="row"><label><input type="checkbox" data-al="'+a[0]+'" style="width:auto"'+(AS.off[a[0]]?'':' checked')+'> '+a[1]+'</label><span class="m">'+(l?({set:'set on ntfy for ',far:'over 2.5 days away, page only ',fail:'ntfy failed, page only ',soon:'under 10 s, page only '}[STS[a[0]]]||'page only, ')+clk(l.end):'idle')+'</span></div>'}).join('')+'<div class="row"><label><input type="checkbox" id="amu" style="width:auto"'+(AS.mute?'':' checked')+'> Sound in the page</label></div>';
+ $('plist').innerHTML=AS.pa.map((x,i)=>'<div class="row"><span>'+esc(x.a)+' '+x.d+' '+x.p+(x.done?' <span class="ok">(fired)</span>':'')+'</span><button data-pd="'+i+'" style="margin:0;min-height:32px;padding:2px 10px">Remove</button></div>').join('')}
+const resync=()=>{SCH={};ls.set('tsched','{}');sa();if(LAST)render.apply(null,LAST);else drawAlarms()};
+document.addEventListener('change',e=>{const t=e.target,a=t.dataset&&t.dataset.al;if(a){if(t.checked)delete AS.off[a];else AS.off[a]=1;sa();if(LAST)render.apply(null,LAST)}else if(t.id==='amu'){AS.mute=!t.checked;sa()}else if(t.id==='atp'){Object.values(SCH).forEach(cancel);AS.topic=t.value.trim();resync()}});
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-go]');if(g)goTo(g.dataset.go);const b=e.target.closest&&e.target.closest('[data-pd]');if(b){AS.pa.splice(+b.dataset.pd,1);sa();drawAlarms()}});
+$('agen').onclick=()=>{Object.values(SCH).forEach(cancel);AS.topic='torn-'+Math.random().toString(36).slice(2,12);resync()};
+$('atest').onclick=async()=>{unlock();beep();const id=await push('Torn Tracker test','Alarms work.');$('atm').textContent=!AS.topic?'Set a topic first.':id?'Test sent. Check the ntfy app.':(PERR||'Send failed. Check your connection.')};
+$('padd').onclick=()=>{const a=$('pa').value.trim().toUpperCase(),p=+$('pp').value;if(!a||!p)return;AS.pa.push({a:a,p:p,d:$('pd').value});sa();$('pa').value=$('pp').value='';drawAlarms()};
+document.addEventListener('pointermove',e=>{const s=e.target.closest&&e.target.closest('svg.ch');if(!s)return;const w=s.parentNode,k=w.dataset.k,d=CD[k];if(!d)return;const r=s.getBoundingClientRect(),tt=d.t0+Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*(d.t1-d.t0);let b=d.a[0];d.a.forEach(x=>{if(Math.abs(x.t-tt)<Math.abs(b.t-tt))b=x});const x=(b.t-d.t0)/(d.t1-d.t0||1)*d.w2,l=s.querySelector('.cl');l.setAttribute('x1',x);l.setAttribute('x2',x);l.removeAttribute('hidden');w.querySelector('.tip').textContent=new Date(b.t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+'   '+d.c(b[k])});
+setInterval(()=>{if(KEY&&!document.hidden&&!/INPUT|SELECT/.test(document.activeElement.tagName))load(1)},18e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY&&LAST&&Date.now()-((H[H.length-1]||{}).t||0)>6e4&&!/INPUT|SELECT/.test(document.activeElement.tagName))load(1)});
+
+["bookie-log","oddsapikey","oddsapisport"].forEach(k=>ls.del(k));
+drawAlarms();
+const saved=ls.get('tkey');if(saved)KEY=saved;
+try{RV=JSON.parse(ls.get('tview')||'null')}catch(e){RV=null}
+window._tab=ls.get('tlast')||undefined;
+initNav();
+if(saved){$('key').value=saved;$('rem').checked=true;load()}else{show('Settings');$('err').textContent='Paste your Torn API key to get started.'}
+</script><script defer src="map.js"></script>
+<script defer src="wiki.js"></script>
+<script defer src="xmas.js"></script>
+<script>
+(function(){
+const E=(tag,id)=>{const e=document.createElement(tag);e.id=id;document.body.appendChild(e);return e};
+const names={Overview:'Home'},label=t=>(names[t]||t),main=['Overview','Net worth','Travel','Stocks'];
+const icon=t=>'<svg viewBox="0 0 24 24">'+(IC[t]||'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>')+'</svg>';
+const btn=t=>'<button data-t="'+t+'">'+icon(t)+label(t)+(t==='Map'?' (Beta)':'')+'</button>';
+const shade=E('div','shade'),sheet=E('div','sheet'),dock=E('div','dock');shade.hidden=sheet.hidden=true;
+dock.innerHTML=main.map(btn).join('')+btn('More');
+const all=[...document.querySelectorAll('section[data-t]')].map(s=>s.dataset.t),used=[];
+sheet.innerHTML=[['Money',['Bank','Items','Log']],['Your player',['Gym','Crime','Faction']],['City',['Map','Wiki']],['App',['Alarms','Settings']]].map(g=>{const l=g[1].filter(t=>all.includes(t));used.push(...l);return '<h2>'+g[0]+'</h2><div>'+l.map(btn).join('')+'</div>'}).join('');
+const rest=all.filter(t=>!main.includes(t)&&!used.includes(t));if(rest.length)sheet.innerHTML+='<h2>Other</h2><div>'+rest.map(btn).join('')+'</div>';
+const open=v=>{shade.hidden=sheet.hidden=!v};shade.onclick=()=>open(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
+const h=document.querySelector('h1');h.innerHTML='<span></span><button aria-label="Refresh">&#8635;</button>';
+h.querySelector('button').onclick=()=>load(1);
+function mark(){const t=window._tab||'Settings';h.firstChild.textContent=label(t);dock.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===(main.includes(t)?t:'More')))}
+const old=show;window.show=t=>{old(t);open(false);mark()};
+const tap=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.t==='More'?open(sheet.hidden):show(b.dataset.t)};
+dock.onclick=sheet.onclick=tap;
+/* Home order: net worth, bars, alerts, then the rest */
+const ov=document.querySelector('section[data-t="Overview"]'),hero=$('nw').closest('.card');hero.classList.add('hero');
+ov.prepend(hero,$('bars'),$('alerts'));
+mark();
+})();
+</script>
+<script>
+(function(){
+const st=document.createElement('div');st.id='state';st.hidden=true;document.querySelector('h1').after(st);
+function paint(){
+ document.querySelectorAll('#bars .pb').forEach(p=>{const m=p.querySelector('b').textContent.match(/(\d+) \/ (\d+)/);p.classList.toggle('full',!!m&&+m[2]>0&&+m[1]>=+m[2]&&/Energy|Nerve/.test(p.textContent))});
+ document.querySelectorAll('svg.ch').forEach(s=>{const l=s.querySelector('polyline');if(!l)return;const y=l.getAttribute('points').trim().split(' ').map(q=>+q.split(',')[1]),d=y[0]-y[y.length-1];s.classList.toggle('rise',d>0);s.classList.toggle('fall',d<0)});
+ let msg='',c='';
+ if(typeof LAST!=='undefined'&&LAST){const u=LAST[0],now=Date.now()/1000,s=(EX.px&&EX.px.status)||{},tr=u.travel||{},left=Math.ceil(((tr.timestamp||0)-now)/60),out=Math.ceil(((s.until||0)-now)/60);
+  if((s.state==='Hospital'||s.state==='Jail')&&out>0){msg=s.state.toUpperCase()+': out in '+out+' min';c='var(--down)'}
+  else if(left>0){msg='FLYING to '+tr.destination+': lands in '+left+' min';c='var(--fly)'}
+  else if(tr.destination&&tr.destination!=='Torn'){msg='ABROAD: you are in '+tr.destination;c='var(--fly)'}}
+ st.hidden=!msg;if(msg){st.textContent=msg;st.style.setProperty('--c',c)}}
+TICK.push(paint);document.addEventListener('painted',paint);paint();
+})();
+</script>
+<script>
+(function(){
+const box=$('timers'),h=box.previousElementSibling,ov=box.closest('section');
+if(h&&h.tagName==='H2')h.remove();ov.prepend(box);
+const short=[[/flight/i,'Fly'],[/hosp/i,'Hosp'],[/drug/i,'Drug'],[/booster/i,'Boost'],[/medical/i,'Med'],[/bank/i,'Bank'],[/educ/i,'Edu']];
+function tidy(){box.querySelectorAll('.tmr').forEach(t=>{const s=t.querySelector('span'),n=s.firstChild,m=short.find(x=>x[0].test(n.textContent));if(m&&n.textContent!==m[1])n.textContent=m[1];const l=s.querySelector('.lk'),d=t.nextElementSibling;if(l&&d)d.append(l)})}
+new MutationObserver(tidy).observe(box,{childList:true});tidy();
+box.addEventListener('click',e=>{const t=e.target.closest('.tmr');if(!t)return;const l=t.nextElementSibling&&t.nextElementSibling.querySelector('[data-go]');if(!l)return;e.preventDefault();e.stopPropagation();goTo(l.dataset.go)},true);
+})();
+</script>
+</body></html>
