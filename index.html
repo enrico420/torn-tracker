@@ -137,6 +137,7 @@ svg.ch.fall polyline,svg.ch.fall circle{stroke:var(--down)}svg.ch.fall path,svg.
 </style>
 <style>#timers{min-height:52px}h1 span:after{animation:none}</style></head><body><div id="abar" hidden></div>
 <h1><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg>Torn Tracker</h1>
+<div id="st" class="m" role="status"></div>
 <div id="out">
 <nav id="nav"></nav>
 <section data-t="Overview"><div class="card" id="alerts"></div><h2>Next up</h2><div class="card" id="nextup"></div><h2>Timers</h2><div class="card" id="timers"></div>
@@ -263,17 +264,21 @@ const CC={mex:['MX','#3fb06a'],cay:['KY','#3fc1e0'],can:['CA','#ff6b57'],haw:['H
 const IC={Xmas:'<path d="M12 3l5 7h-3l5 7H5l5-7H7zM12 17v4"/>',Wiki:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',Map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',Overview:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',Items:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',Gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',Stocks:'<path d="M3 17l5-6 4 3 6-8M3 21h18"/>',Bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',Travel:'<path d="M2 14l20-8-8 16-3-7z"/>',Crime:'<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/>','Net worth':'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-1-1.5-6-1.5-6 .5s6 1.5 6 3.5-5 2-6 .5"/>',Log:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',Alarms:'<path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4"/>',Settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',Faction:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
 const AC={Xmas:'#7ccf4f',Wiki:'#8fb8de',Map:'#c77dff',Overview:'#6f93ff',Gym:'#ff7a45',Items:'#d4b25a',Stocks:'#7ccf4f',Bank:'#f0b43c',Travel:'#3fc1e0',Crime:'#b86cf0',Faction:'#ff5f8a','Net worth':'#4cc9a0',Alarms:'#f0b43c',Settings:'#8d99a1',Log:'#9aa6ad'};
 let KEY='',ITEMS={},BUDGET=0,timer,H=[],RV=null;
-/* Torn allows about 100 calls a minute per player. Keep this app at 40 or fewer. */
-async function apiSlot(){const now=Date.now(),s=JSON.parse(ls.get('tstamps')||'[]');
- const at=Math.max(now,s.length<40?now:s[s.length-40]+6e4);s.push(at);ls.set('tstamps',JSON.stringify(s.slice(-40)));
- await new Promise(r=>setTimeout(r,at-now))}
+/* Torn allows about 100 calls a minute per player. Keep this app at 40 or fewer.
+   Only calls that were really sent are saved, so closing the app cannot leave a queue behind. */
+const sentTimes=()=>JSON.parse(ls.get('tsent')||'[]').filter(t=>Date.now()-t<6e4&&t<=Date.now());
+let gate=Promise.resolve();
+async function takeSlot(){const s=sentTimes(),delay=s.length<40?0:s[s.length-40]+6e4-Date.now();
+ $('st').textContent=delay>1000?'Waiting '+Math.ceil(delay/1000)+' s for the Torn request limit.':$('st').textContent;
+ await new Promise(r=>setTimeout(r,delay));ls.set('tsent',JSON.stringify(sentTimes().concat(Date.now()).slice(-40)))}
+function apiSlot(){gate=gate.then(takeSlot);return gate}
 /* Slow-changing data is reused for some minutes, so refreshes send fewer requests. Memory only. */
 const TTL=[[/\/torn\/\?selections=stocks,items/,5],[/\/torn\/\?selections=bank/,60],[/\/faction\//,10],[/selections=profile,education/,30],[/selections=skills/,30],[/\/inventory\?/,15],[/yata\.yt/,5]];
 const CACHE=new Map();
 function api(url){const hit=CACHE.get(url);if(hit&&Date.now()<hit.end)return hit.p;
  const rule=TTL.find(t=>t[0].test(url)),p=request(url);
  CACHE.set(url,{p:p,end:Date.now()+(rule?rule[1]*6e4:0)});p.catch(()=>CACHE.delete(url));return p}
-async function request(url){if(url.startsWith('https://api.torn.com/'))await apiSlot();let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
+async function request(url){if(url.startsWith('https://api.torn.com/'))await apiSlot();let r;try{r=await fetch(url,{signal:AbortSignal.timeout(2e4)})}catch(e){throw new Error('Network blocked or offline')}
  const j=await r.json();if(j.error)throw new Error('Torn error '+j.error.code+': '+j.error.error);return j}
 const U=(p,s)=>api('https://api.torn.com/'+p+'/?selections='+s+'&key='+encodeURIComponent(KEY));
 const opt=async f=>{try{return await f()}catch(e){return {_e:e.message}}};
@@ -298,7 +303,8 @@ async function invAll(){let url='https://api.torn.com/v2/user/inventory?limit=10
  for(let i=0;i<8&&url;i++){const j=await api(url),inv=j.inventory||j,a=Array.isArray(inv)?inv:(inv.items||[]);a.forEach(x=>{m[x.id]=(m[x.id]||0)+(x.quantity||1);n++});const nx=j._metadata&&j._metadata.links&&j._metadata.links.next;url=nx?nx+(nx.indexOf('key=')<0?'&key='+encodeURIComponent(KEY):''):null}
  return n?m:{_e:'Inventory not returned. The key may need more access.'}}
 let LOADING=false;
-async function load(q){if(LOADING)return;LOADING=true;try{await loadNow(q)}finally{LOADING=false}}
+async function load(q){if(LOADING)return;LOADING=true;$('st').textContent='Loading your Torn data...';
+ try{await loadNow(q)}finally{LOADING=false;$('st').textContent=$('err').textContent}}
 async function loadNow(q){
  $('err').textContent='';KEY=$('key').value.trim();if(!KEY){$('err').textContent='Paste your API key first.';return}
  if($('rem').checked)ls.set('tkey',KEY);else ls.del('tkey');
@@ -716,7 +722,7 @@ document.addEventListener('pointermove',e=>{const s=e.target.closest&&e.target.c
 setInterval(()=>{if(KEY&&!document.hidden&&!/INPUT|SELECT/.test(document.activeElement.tagName))load(1)},18e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY&&LAST&&Date.now()-((H[H.length-1]||{}).t||0)>6e4&&!/INPUT|SELECT/.test(document.activeElement.tagName))load(1)});
 
-["bookie-log","oddsapikey","oddsapisport"].forEach(k=>ls.del(k));
+["tstamps","bookie-log","oddsapikey","oddsapisport"].forEach(k=>ls.del(k));
 drawAlarms();
 const saved=ls.get('tkey');if(saved)KEY=saved;
 try{RV=JSON.parse(ls.get('tview')||'null')}catch(e){RV=null}
