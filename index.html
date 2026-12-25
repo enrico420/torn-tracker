@@ -171,7 +171,7 @@ svg.ch.fall polyline,svg.ch.fall circle{stroke:var(--down)}svg.ch.fall path,svg.
 <div class="card"><div class="two"><div><div class="m">Items per trip</div><input id="cap" type="number" value="15" min="1"></div>
 <div><div class="m">Flight speed</div><select id="mode"><option value="1">Standard</option><option value="0.7">Airstrip</option><option value="0.3">Business class</option></select></div></div>
 <button id="trv">Rank trips</button><div id="terr" class="bad"></div></div>
-<h2>Plushies, flowers and Xanax</h2><div class="m cap-note">Profit per trip, then per flight hour. Tap a row for details.</div><div class="card" id="pf"></div>
+<h2>Plushies, flowers and Xanax</h2><div class="m cap-note">Profit per trip, then per flight hour. Tap a row for details.</div><div class="card" id="pf"><div class="m">Tap Rank trips to load this list.</div></div>
 <h2>Hunting (South Africa)</h2><div class="card" id="hunt"></div>
 <h2>All items: best trips</h2><div class="card" id="tbl"></div>
 <div class="m">Trip cost is the items bought plus a round-trip standard ticket. Profit sells at market value.</div></section>
@@ -267,7 +267,7 @@ let KEY='',ITEMS={},BUDGET=0,timer,H=[],RV=null;
 async function apiSlot(){const now=Date.now(),s=JSON.parse(ls.get('tstamps')||'[]');
  const at=Math.max(now,s.length<40?now:s[s.length-40]+6e4);s.push(at);ls.set('tstamps',JSON.stringify(s.slice(-40)));
  await new Promise(r=>setTimeout(r,at-now))}
-async function api(url){await apiSlot();let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
+async function api(url){if(url.startsWith('https://api.torn.com/'))await apiSlot();let r;try{r=await fetch(url)}catch(e){throw new Error('Network blocked or offline')}
  const j=await r.json();if(j.error)throw new Error('Torn error '+j.error.code+': '+j.error.error);return j}
 const U=(p,s)=>api('https://api.torn.com/'+p+'/?selections='+s+'&key='+encodeURIComponent(KEY));
 const opt=async f=>{try{return await f()}catch(e){return {_e:e.message}}};
@@ -649,7 +649,7 @@ const tvId=()=>EX.px&&!EX.px._e&&EX.px.player_id;
 function tvSave(){const d=tvRead(),v={cap:Math.max(1,Math.floor(+$('cap').value)||15),mode:$('mode').value},id=tvId();d.last=v;if(id)d.p[id]=v;ls.set('ttravel',JSON.stringify(d))}
 function tvApply(){const d=tvRead(),id=tvId(),v=(id&&d.p[id])||(id&&Object.keys(d.p).length?{cap:15,mode:'1'}:d.last);if(!v)return;$('cap').value=v.cap;if([...$('mode').options].some(o=>o.value===v.mode))$('mode').value=v.mode;if(id&&!d.p[id])tvSave()}
 async function trips(){
- $('terr').textContent='';$('tbl').innerHTML='<div class="m">Loading live foreign stock...</div>';$('pf').innerHTML='';
+ $('terr').textContent='';$('tbl').innerHTML='<div class="m">Loading live foreign stock...</div>';$('pf').innerHTML=$('tbl').innerHTML;
  try{const cap=+$('cap').value||15,mult=+$('mode').value,j=await api('https://yata.yt/api/v1/travel/export/'),rows=[];
   for(const [c,d] of Object.entries(j.stocks||{})){const t=T[c];if(!t)continue;
    for(const s of d.stocks||[]){const mv=(ITEMS[s.id]||{}).market_value;if(!mv||!s.cost)continue;
@@ -660,11 +660,11 @@ async function trips(){
   const row=r=>{const cc=CC[r.k]||[r.k,'#6f93ff'],c=r.profit>=0?'up':'down';return ih('<span class="ic" style="--c:'+cc[1]+'">'+cc[0]+'</span>',r.n,r.c+', '+r.min+' min','<span class="'+c+'">'+fmt(r.profit)+'</span>',short(r.ph)+'/h')+'<div class="dx" hidden>'+kv([['In stock',num(r.stock)],['You bring',r.q],['Shop price',fmt(r.s)],['Market value',fmt(r.mv)],['Items cost',fmt(r.q*r.s)],['Cash to take, with tickets',fmt(r.tc)]])+'<span class="lk" data-go="'+UR.trv+'">Open travel agency &#8599;</span></div>'};
   $('tbl').innerHTML=rows.slice(0,12).map(row).join('')||'<div class="m">No trips found.</div>';
   $('pf').innerHTML=rows.filter(r=>PF.has(+r.id)&&r.stock>0).slice(0,8).map(row).join('')||'<div class="m">No plushies or flowers in stock abroad right now.</div>';
- }catch(e){$('terr').textContent='Travel data failed: '+e.message;$('tbl').innerHTML=''}
+ }catch(e){$('terr').textContent='Travel data failed: '+e.message;$('tbl').innerHTML='';$('pf').innerHTML='<div class="m">Travel data failed: '+e.message+'. Tap Rank trips to try again.</div>'}
 }
 {const sm=ls.get('tmode');if(sm&&[...$('mode').options].some(o=>o.value===sm))$('mode').value=sm;tvApply()}
 $('clr').onclick=()=>{ls.del('tkey');$('key').value='';KEY='';$('err').textContent='Key cleared from this device.'};
-$('trv').onclick=trips;$('go').onclick=load;
+$('trv').onclick=trips;document.addEventListener('click',()=>setTimeout(()=>{if(window._tab==='Travel'&&LAST&&!$('pf').querySelector('.it'))trips()}));$('go').onclick=load;
 
 const AK=[['flight','Flight lands'],['hosp','Out of hospital or jail'],['drug','Drug cooldown'],['booster','Booster cooldown'],['medical','Medical cooldown'],['bank','Bank payout'],['edu','Course finished'],['energy','Energy full'],['nerve','Nerve full']];
 let AS={},SCH={},LOC=[],AX;try{AS=JSON.parse(ls.get('talarm')||'{}');SCH=JSON.parse(ls.get('tsched')||'{}')}catch(e){}
