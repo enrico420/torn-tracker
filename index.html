@@ -492,7 +492,7 @@ function iSearch(){
  o.innerHTML=R.length?R.slice(0,10).map(r=>{const x=r.x;return '<div class="stat"><div class="h"><span>'+esc(x.name)+'<div class="m">'+esc(x.type||'')+(x.id?' - item '+esc(x.id):'')+'</div></span><b>'+(x.market_value?fmt(x.market_value):'n/a')+'</b></div><div class="row"><span class="m">Sell price</span><span>'+(x.sell_price?fmt(x.sell_price):'n/a')+'</span></div><div class="row"><span class="m">In circulation</span><span>'+(x.circulation?num(x.circulation):'n/a')+'</span></div></div>'}).join(''):'<div class="m">No item matches "'+esc($('isq').value.trim())+'". Check the spelling.</div>'}
 $('isq').addEventListener('input',iSearch);
 /* Backup and restore: everything saved on this device except API keys */
-const BK=['thist','tmon','ttrade','trr','tbf3','tnwhist2','tnwcat','tnwown','talarm','rth','hskill','hgain','tmode','ttravel','tct'],BKA=['thist','ttrade','bookie-log'],BKJ=['tct','ttravel','tmon','trr','tnwhist2','tnwcat','tnwown','talarm'];
+const BK=['thist','tvault','tlevel','tmon','ttrade','trr','tbf3','tnwhist2','tnwcat','tnwown','talarm','rth','hskill','hgain','tmode','ttravel','tct'],BKA=['thist','ttrade','bookie-log'],BKJ=['tct','tvault','tlevel','ttravel','tmon','trr','tnwhist2','tnwcat','tnwown','talarm'];
 let BKP=null;
 function bkMsg(t,bad){const m=$('bkm');m.className=bad?'bad':'m';m.textContent=t}
 function bkReset(){BKP=null;$('bki').textContent='Import backup';$('bkc').hidden=true}

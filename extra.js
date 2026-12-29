@@ -55,3 +55,18 @@ const fb=document.createElement('button');XS('section[data-t="Settings"]').prepe
 function festive(on){document.documentElement.classList.toggle('fest',on);fb.textContent=on?'Turn festive theme off':'Turn festive theme on'}
 fb.onclick=()=>{const on=ls.get('tfest')==='0';ls.set('tfest',on?'1':'0');festive(on)};
 festive(ls.get('tfest')!=='0');
+
+/* Vault tracker: saves each change in the Private Island vault. */
+const vc=document.createElement('div');vc.className='card';
+XS('#cash').closest('section').append(vc);
+const signed=n=>(n>0?'+':'')+fmt(n);
+function drawVault(){
+ const u=LAST&&LAST[0];
+ if(!u||u.vault_amount===undefined)return;
+ const log=JSON.parse(ls.get('tvault')||'[]'),now=u.vault_amount;
+ if(!log.length||log[log.length-1].v!==now){log.push({t:Date.now(),v:now});ls.set('tvault',JSON.stringify(log.slice(-500)))}
+ const since=days=>{const old=[...log].reverse().find(e=>e.t<=Date.now()-days*864e5)||log[0];return signed(now-old.v)};
+ const rows=log.slice(-11).map((e,i,a)=>i?[new Date(e.t).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),signed(e.v-a[i-1].v)+' → '+fmt(e.v)]:null).filter(Boolean).reverse();
+ vc.innerHTML='<b>Private Island vault</b>'+kv([['In the vault now',fmt(now)],['Change in 24 hours',since(1)],['Change in 7 days',since(7)],...rows])+'<div class="m">A change is saved when the app sees it. Several moves between two checks show as one.</div>';
+}
+document.addEventListener('painted',drawVault);drawVault();
