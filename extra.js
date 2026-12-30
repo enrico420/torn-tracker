@@ -71,22 +71,23 @@ function drawVault(){
 }
 document.addEventListener('painted',drawVault);drawVault();
 
-/* Company card: your own effectiveness and addiction, one saved point per Torn company day. */
-const jc=document.createElement('div');jc.className='card';
-jc.innerHTML='<b>My company and addiction</b><div id="jmsg" class="m">Loading company data...</div><div id="jbody"></div>';
-XS('section[data-t="Overview"]').prepend(jc);
+/* Company tab: addiction, job and effectiveness. One point is saved per Torn company day. */
 const label=k=>k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' ');
-function showCompany(me){
- const eff=me.effectiveness||{},add=eff.addiction||0,log=JSON.parse(ls.get('tjob')||'{}');
+const card=(title,rows)=>'<h2>'+title+'</h2><div class="card">'+kv(rows)+'</div>';
+function saveJob(add,total){
+ const log=JSON.parse(ls.get('tjob')||'{}');
  /* The company report is made shortly after 18:00 Torn time. */
- const day=new Date(Date.now()-658e5).toISOString().slice(0,10);
- log[day]={a:add,e:eff.total??null};
- const days=Object.keys(log).sort().slice(-90);
- ls.set('tjob',JSON.stringify(Object.fromEntries(days.map(d=>[d,log[d]]))));
- const colour=add<=-5?'#ff6b6b':add<0?'#ffd76a':'#4ade80';
- const bars=days.slice(-14).reverse().map(d=>'<div class="row"><span>'+d+'</span><b>'+log[d].a+' · total '+(log[d].e??'–')+'</b></div><progress max="30" value="'+Math.min(30,Math.abs(log[d].a))+'"></progress>').join('');
+ log[new Date(Date.now()-658e5).toISOString().slice(0,10)]={a:add,e:total};
+ ls.set('tjob',JSON.stringify(Object.fromEntries(Object.entries(log).sort().slice(-90))));
+}
+function showCompany(me){
+ const eff=me.effectiveness||{},add=eff.addiction||0,tone=add<=-5?'down':add<0?'warn':'ok';
+ saveJob(add,eff.total??null);
+ const parts=Object.entries(eff).filter(([k])=>k!=='addiction'&&k!=='total').map(([k,v])=>[esc(label(k)),v]);
  XS('#jmsg').textContent='';
- XS('#jbody').innerHTML='<div class="m">Addiction penalty</div><div style="font-size:2.4rem;font-weight:700;color:'+colour+'">'+add+'</div>'+kv(Object.entries(eff).map(([k,v])=>[esc(label(k)),v]).concat([['Position',esc(me.position?.name||me.position||'–')],['Days in company',me.days_in_company??'–']]))+'<b>History</b>'+bars;
+ XS('#jbody').innerHTML='<div class="card"><div class="row"><span>Addiction level</span><b class="'+tone+'">'+add+'</b></div></div>'
+  +card('My job',[['Position',esc(me.position?.name||me.position||'–')],['Days in company',me.days_in_company??'–']])
+  +card('Effectiveness',parts.concat([['Total',eff.total??'–']]));
 }
 async function loadCompany(){
  if(!KEY)return;
