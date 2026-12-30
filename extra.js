@@ -70,3 +70,30 @@ function drawVault(){
  vc.innerHTML='<b>Private Island vault</b>'+kv([['In the vault now',fmt(now)],['Change in 24 hours',since(1)],['Change in 7 days',since(7)],...rows])+'<div class="m">A change is saved when the app sees it. Several moves between two checks show as one.</div>';
 }
 document.addEventListener('painted',drawVault);drawVault();
+
+/* Company card: your own effectiveness and addiction, one saved point per Torn company day. */
+const jc=document.createElement('div');jc.className='card';
+jc.innerHTML='<b>My company and addiction</b><div id="jmsg" class="m">Loading company data...</div><div id="jbody"></div>';
+XS('section[data-t="Overview"]').prepend(jc);
+const label=k=>k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' ');
+function showCompany(me){
+ const eff=me.effectiveness||{},add=eff.addiction||0,log=JSON.parse(ls.get('tjob')||'{}');
+ /* The company report is made shortly after 18:00 Torn time. */
+ const day=new Date(Date.now()-658e5).toISOString().slice(0,10);
+ log[day]={a:add,e:eff.total??null};
+ const days=Object.keys(log).sort().slice(-90);
+ ls.set('tjob',JSON.stringify(Object.fromEntries(days.map(d=>[d,log[d]]))));
+ const colour=add<=-5?'#ff6b6b':add<0?'#ffd76a':'#4ade80';
+ const bars=days.slice(-14).reverse().map(d=>'<div class="row"><span>'+d+'</span><b>'+log[d].a+' · total '+(log[d].e??'–')+'</b></div><progress max="30" value="'+Math.min(30,Math.abs(log[d].a))+'"></progress>').join('');
+ XS('#jmsg').textContent='';
+ XS('#jbody').innerHTML='<div class="m">Addiction penalty</div><div style="font-size:2.4rem;font-weight:700;color:'+colour+'">'+add+'</div>'+kv(Object.entries(eff).map(([k,v])=>[esc(label(k)),v]).concat([['Position',esc(me.position?.name||me.position||'–')],['Days in company',me.days_in_company??'–']]))+'<b>History</b>'+bars;
+}
+async function loadCompany(){
+ if(!KEY)return;
+ const k='key='+encodeURIComponent(KEY);
+ const [u,c]=await Promise.all([opt(()=>api('https://api.torn.com/user/?selections=basic&'+k)),opt(()=>api('https://api.torn.com/v2/company/employees?'+k))]);
+ const me=Object.values(c.employees||{}).find(x=>x.id===u.player_id);
+ if(me)return showCompany(me);
+ XS('#jmsg').textContent=u._e||c._e||'No company record found. You need a job and a Limited Access key.';
+}
+document.addEventListener('painted',loadCompany);
