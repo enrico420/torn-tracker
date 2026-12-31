@@ -38,7 +38,7 @@ document.addEventListener('painted',needRacing);
 /* Level holding: Torn gives the shown level only. The true level is typed in by hand. */
 const lv=document.createElement('div');lv.className='card';
 lv.innerHTML='<b>Level holding</b><div id="lvnow"></div><label class="m">True level from a Candle Shop check<input id="lvtrue" type="number" min="1" max="100" inputmode="numeric"></label><button id="lvsave">Save check</button>';
-XS('section[data-t="Overview"]').append(lv);
+XS('section[data-t="Level"]').append(lv);
 function drawLevel(){
  const d=JSON.parse(ls.get('tlevel')||'null'),now=EX.px&&EX.px.level;
  XS('#lvnow').innerHTML=kv([['Level shown in Torn',now??'–'],['True level, last checked',d?d.v:'Not checked'],['Check date',d?d.on:'–']]);
@@ -50,15 +50,40 @@ document.addEventListener('painted',drawLevel);drawLevel();
 const vc=document.createElement('div');vc.className='card';
 XS('#cash').closest('section').append(vc);
 const signed=n=>(n>0?'+':'')+fmt(n);
+/* Owner split: a move counts as mine until it is marked as my wife's. */
+vc.innerHTML='<b>Private Island vault</b><div id="vrows"></div><label class="m">Set the share of my wife now ($)<input id="vshare" inputmode="numeric"></label><button id="vsave">Save share</button><div class="m" id="vmsg" role="status">A change is saved when the app sees it. Several moves between two checks show as one. Set the share again to correct it.</div>';
+const vlog=()=>JSON.parse(ls.get('tvault')||'[]');
+const own=()=>JSON.parse(ls.get('tvown')||'{"s":0,"t":0}');
+const share=(log,o)=>log.reduce((n,e,i)=>i&&e.w&&e.t>o.t?n+e.v-log[i-1].v:n,o.s);
+function saveVault(log){
+ const cut=log.length-500,o=own();
+ /* Keep the share of moves that drop off the log. */
+ if(cut>0)ls.set('tvown',JSON.stringify({s:share(log.slice(0,cut+1),o),t:o.t}));
+ ls.set('tvault',JSON.stringify(log.slice(-500)));
+}
+const who=(e,o)=>e.t>o.t?' <button class="lk" data-v="'+e.t+'">'+(e.w?'Wife':'Me')+'</button>':'';
 function drawVault(){
  const u=LAST&&LAST[0];
  if(!u||u.vault_amount===undefined)return;
- const log=JSON.parse(ls.get('tvault')||'[]'),now=u.vault_amount;
- if(!log.length||log[log.length-1].v!==now){log.push({t:Date.now(),v:now});ls.set('tvault',JSON.stringify(log.slice(-500)))}
+ const log=vlog(),now=u.vault_amount;
+ if(!log.length||log[log.length-1].v!==now){log.push({t:Date.now(),v:now});saveVault(log)}
  const since=days=>{const old=[...log].reverse().find(e=>e.t<=Date.now()-days*864e5)||log[0];return signed(now-old.v)};
- const rows=log.slice(-11).map((e,i,a)=>i?[new Date(e.t).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),signed(e.v-a[i-1].v)+' → '+fmt(e.v)]:null).filter(Boolean).reverse();
- vc.innerHTML='<b>Private Island vault</b>'+kv([['In the vault now',fmt(now)],['Change in 24 hours',since(1)],['Change in 7 days',since(7)],...rows])+'<div class="m">A change is saved when the app sees it. Several moves between two checks show as one.</div>';
+ const o=own(),wife=share(log,o);
+ const rows=log.slice(-11).map((e,i,a)=>i?[new Date(e.t).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),signed(e.v-a[i-1].v)+' → '+fmt(e.v)+who(e,o)]:null).filter(Boolean).reverse();
+ XS('#vrows').innerHTML=kv([['In the vault now',fmt(now)],['My money',fmt(now-wife)],['Money of my wife',fmt(wife)],['Change in 24 hours',since(1)],['Change in 7 days',since(7)],...rows]);
 }
+vc.onclick=ev=>{
+ const b=ev.target.closest('[data-v]');
+ if(!b)return;
+ const log=vlog(),e=log.find(x=>x.t===+b.dataset.v);
+ if(!e)return;
+ e.w=e.w?0:1;saveVault(log);drawVault();
+};
+XS('#vsave').onclick=()=>{
+ const raw=XS('#vshare').value.replace(/[$, ]/g,''),n=Number(raw),now=LAST&&LAST[0]&&LAST[0].vault_amount;
+ if(!/^\d+$/.test(raw)||!(n<=now)){XS('#vmsg').textContent='Type a whole amount that is not more than the vault holds.';return}
+ ls.set('tvown',JSON.stringify({s:n,t:Date.now()}));XS('#vshare').value='';XS('#vmsg').textContent='Share saved.';drawVault();
+};
 document.addEventListener('painted',drawVault);drawVault();
 
 /* Company tab: addiction, job and effectiveness. One point is saved per Torn company day. */
