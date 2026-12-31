@@ -1,4 +1,4 @@
-/* Racing tab, level holding card and festive theme. */
+/* Racing tab, level holding card, vault and company. */
 const XS=(sel)=>document.querySelector(sel);
 const STATS=[['top_speed','Top speed'],['acceleration','Acceleration'],['braking','Braking'],['handling','Handling'],['safety','Safety'],['dirt','Dirt'],['tarmac','Tarmac']];
 const show_=v=>v===undefined||v===null?'–':num(v);
@@ -46,16 +46,6 @@ function drawLevel(){
 XS('#lvsave').onclick=()=>{const v=Math.floor(+XS('#lvtrue').value);if(v<1||v>100)return;ls.set('tlevel',JSON.stringify({v:v,on:new Date().toLocaleDateString('en-ZA')}));drawLevel()};
 document.addEventListener('painted',drawLevel);drawLevel();
 
-/* Festive theme: CSS only, so it costs little power. */
-const css=document.createElement('style');
-css.textContent='.fest body,html.fest{--up:#4ade80}.fest h1{color:#ffd76a}.fest .card{border-color:#1f7a45}.fest button{background:#c62839;color:#fff;border-color:#ffd76a}.fest #lights{display:flex;justify-content:space-between;pointer-events:none;position:fixed;left:6px;right:6px;top:env(safe-area-inset-top,0px);z-index:40}#lights,#snow{display:none}.fest #lights i{width:7px;height:10px;border-radius:50%;background:#e5383b}#lights i:nth-child(3n+2){background:#ffd76a!important}#lights i:nth-child(3n){background:#2fbf71!important}.fest #snow{display:block}#snow i{position:fixed;top:-12px;pointer-events:none;z-index:39;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.6;animation:snow linear infinite}@keyframes snow{to{transform:translate(24px,105vh)}}@media(prefers-reduced-motion:reduce){#snow{display:none!important}}progress{width:100%;height:6px;accent-color:#e5383b}';
-document.head.append(css);
-document.body.insertAdjacentHTML('beforeend','<div id="lights" aria-hidden="true">'+'<i></i>'.repeat(15)+'</div><div id="snow" aria-hidden="true">'+Array.from({length:14},(_,i)=>'<i style="left:'+(i*7+3)+'%;animation-duration:'+(9+i%5*2)+'s;animation-delay:-'+i+'s"></i>').join('')+'</div>');
-const fb=document.createElement('button');XS('section[data-t="Settings"]').prepend(fb);
-function festive(on){document.documentElement.classList.toggle('fest',on);fb.textContent=on?'Turn festive theme off':'Turn festive theme on'}
-fb.onclick=()=>{const on=ls.get('tfest')==='0';ls.set('tfest',on?'1':'0');festive(on)};
-festive(ls.get('tfest')!=='0');
-
 /* Vault tracker: saves each change in the Private Island vault. */
 const vc=document.createElement('div');vc.className='card';
 XS('#cash').closest('section').append(vc);
@@ -98,3 +88,9 @@ async function loadCompany(){
  XS('#jmsg').textContent=u._e||c._e||'No company record found. You need a job and a Limited Access key.';
 }
 document.addEventListener('painted',loadCompany);
+
+/* Big clock in Torn time. It changes once a minute. */
+const tclock=document.createElement('div');tclock.id='clock';tclock.className='card';
+XS('section[data-t="Overview"]').prepend(tclock);
+function drawClock(){const d=new Date().toISOString();tclock.innerHTML='<b>'+d.slice(11,16)+'</b><span class="m">'+d.slice(0,10)+' TCT</span>';setTimeout(drawClock,6e4-Date.now()%6e4)}
+drawClock();

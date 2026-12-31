@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Torn Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a1d"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9ecee">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1f18"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#1b1f18">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Torn Tracker">
 <link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>
@@ -61,7 +61,6 @@ svg.ch{touch-action:pan-y}.tip{min-height:18px;font-size:13px}#abar{position:fix
 .bt{font:700 9px "Barlow Condensed",sans-serif;font-style:normal;letter-spacing:.8px;background:var(--warn);color:#000;border-radius:4px;padding:1px 4px;margin-top:-2px}
 [data-go]{cursor:pointer}.lk{color:var(--ac);font:500 13px Barlow,sans-serif;margin-left:6px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
 #mapbox{background:#0b1220!important;position:relative;height:62vh;min-height:380px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--field)}#mapbox canvas{position:absolute;inset:0;width:100%;height:100%}#mapov{touch-action:none;cursor:grab}#mapctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapctl button{margin:0;min-height:40px;width:48px;padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:16px}
-.xr{align-items:center}.xs{display:flex;align-items:center;gap:8px}.xs b{min-width:56px;text-align:center}.xs button,.xdel{margin:0;width:44px;min-height:44px;padding:0;flex:none}#xsanta{width:26px;min-height:26px;flex:none}
 </style><style>
 :root{--bg:#0d1b2a;--card:#162a41;--ink:#eef5fc;--mute:#9fb3c9;--line:#27405c;--field:#0f2135}
 @media(prefers-color-scheme:light){:root{--bg:#eef3f8;--card:#fff;--ink:#10233a;--mute:#566b82;--line:#d5e0ec;--field:#f1f5fa}}
@@ -107,13 +106,13 @@ button,input,select{border-radius:14px}button{font-size:16px;font-weight:600;col
 </style>
 <link href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{color-scheme:dark;--bg:#0c0c0c!important;--card:#141414!important;--ink:#f5f5f5!important;--mute:#a8a8a8!important;--line:#3a3a3a!important;--field:#0c0c0c!important;--ac:#f5f5f5!important;--up:#4dff7c!important;--green:#4dff7c!important;--down:#ff5252!important;--red:#ff5252!important;--warn:#ffd23f!important;--gold:#ffd23f!important;--blue:#f5f5f5!important;--fly:#36e2ff}
+:root{color-scheme:dark;--bg:#1b1f18!important;--card:rgba(38,43,33,.92)!important;--ink:#dcdcc6!important;--mute:#a3aa8e!important;--line:#718064!important;--field:#161a13!important;--ac:#c9d18b!important;--up:#4dff7c!important;--green:#4dff7c!important;--down:#ff5252!important;--red:#ff5252!important;--warn:#ffd23f!important;--gold:#ffd23f!important;--blue:#c9d18b!important;--fly:#36e2ff}
 :root:root:root *,#abar{font-family:Hack,"DejaVu Sans Mono",ui-monospace,monospace!important}
 body{font-size:14px}.pb .t b{font-size:17px!important;white-space:nowrap}
 .card,.hero,#dock,#dock button,#sheet,#sheet button,#bars .pb,button,input,select,.ic,.pb i,.pb u,.dx,h1 button{border-radius:2px!important;box-shadow:none}
-.card{border:1px solid var(--line);padding:14px}.hero{background:var(--card)!important;--mute:#a8a8a8;--line:#3a3a3a}
+.card{border:1px solid var(--line);padding:14px}.hero{background:var(--card)!important;--mute:#a3aa8e;--line:#718064}
 .top{border-color:var(--up)}.big,.hero .big{font-size:28px;letter-spacing:-1px}
-h1{font-size:16px}h1 span:before{content:"[torn@tracker ~/";color:var(--mute)}h1 span:after{content:"]$ \2588";animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:.35}}
+h1{font-size:16px}h1 span:before{content:"torn@nobara:~/";color:var(--mute)}h1 span:after{content:"$ \2588";animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:.35}}
 h2{font-size:14px}h2:before{content:"# ";color:var(--mute)}
 button{background:var(--ink);color:#000}h1 button{background:var(--bg);border:1px solid var(--line)}
 #dock{left:0;right:0;bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-width:1px 0 0;background:#000}
@@ -135,7 +134,17 @@ svg.ch.fall polyline,svg.ch.fall circle{stroke:var(--down)}svg.ch.fall path,svg.
 #timers .tmr b{font-size:10px!important;line-height:1.3;color:var(--ink)}#timers .tmr b.ok{color:var(--up)}
 #timers .dx{flex-basis:100%;order:9;margin:3px 0 0}#timers .dx .lk{display:inline-block;margin-left:8px}
 </style>
-<style>#timers{min-height:52px}h1 span:after{animation:none}</style></head><body><div id="abar" hidden></div>
+<style>#timers{min-height:52px}h1 span:after{animation:none}
+/* Nobara tiling terminal look: flat colours only, so it costs little power. */
+html{background:linear-gradient(160deg,#39412f,#1b1f18 45%,#2a241d) fixed}body{background:none}
+h1 span{color:var(--ac)}
+.card{border:1px solid var(--line);border-top:9px solid var(--line)}
+h2{display:flex;align-items:center;gap:8px;color:var(--ac)}h2:before{content:"";width:10px;border-top:1px solid var(--line)}h2:after{content:"";flex:1;border-top:1px solid var(--line)}
+.pb i,.pb u{border-radius:0!important}.pb i{background:#141711}.pb u{-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)}
+#dock{left:8px;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));padding:4px;border:1px solid var(--line);border-radius:14px!important;background:#2b3025}
+#dock button{border-radius:10px!important}#dock button.on,#rng button.on{background:var(--line)!important;color:#fff}
+button{background:var(--line);color:#fff}h1 button{background:var(--field);color:var(--ink)}
+#clock{text-align:center;padding:10px;color:var(--ac)}#clock b{display:block;font-size:52px;line-height:1.1;letter-spacing:2px}</style></head><body><div id="abar" hidden></div>
 <h1><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg>Torn Tracker</h1>
 <div id="st" class="m" role="status"></div>
 <div id="out">
@@ -176,7 +185,6 @@ svg.ch.fall polyline,svg.ch.fall circle{stroke:var(--down)}svg.ch.fall path,svg.
 <h2>Hunting (South Africa)</h2><div class="card" id="hunt"></div>
 <h2>All items: best trips</h2><div class="card" id="tbl"></div>
 <div class="m">Trip cost is the items bought plus a round-trip standard ticket. Profit sells at market value.</div></section>
-<section data-t="Xmas"><div id="xmas"></div></section>
 <section data-t="Crime"><div class="card" id="ctm"></div><div class="card" id="crime"></div></section>
 <section data-t="Faction"><div class="card" id="fac" data-go="https://www.torn.com/factions.php?step=your"></div><h2>Organized crimes</h2><div class="card sc"><table id="oc"></table></div></section>
 <section data-t="Items"><div class="card"><div class="m">Search an item by name</div><input id="isq" placeholder="e.g. Xanax" autocomplete="off" autocapitalize="off"><div class="m" id="ism" style="margin-top:6px"></div></div><div class="card" id="isr"></div><div class="m">Values come from the Torn item list loaded with your data. Market value is the average price on the market. Sell price is what a shop pays you.</div></section>
@@ -263,8 +271,8 @@ const kv=a=>a.map(x=>'<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div
 const short=n=>(n<0?'-':'')+'$'+(Math.abs(n)>=1e6?(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>=1e3?Math.round(Math.abs(n)/1e3)+'k':Math.round(Math.abs(n)));
 const sico=a=>'<span class="ic" style="--c:'+(GC[a]||'#6f93ff')+'">'+(GL[a]?'<svg viewBox="0 0 24 24">'+GL[a]+'</svg>':String(a).slice(0,4))+'</span>';
 const CC={mex:['MX','#3fb06a'],cay:['KY','#3fc1e0'],can:['CA','#ff6b57'],haw:['HI','#f0b43c'],uni:['UK','#6f93ff'],arg:['AR','#5ec2f0'],swi:['CH','#ff5f8a'],jap:['JP','#e8ecee'],chi:['CN','#e0404c'],uae:['AE','#7ccf4f'],sou:['ZA','#d4b25a']};
-const IC={Company:'<path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/>',Racing:'<path d="M5 21V4h13l-3 4 3 4H5"/>',Xmas:'<path d="M12 3l5 7h-3l5 7H5l5-7H7zM12 17v4"/>',Wiki:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',Map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',Overview:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',Items:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',Gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',Stocks:'<path d="M3 17l5-6 4 3 6-8M3 21h18"/>',Bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',Travel:'<path d="M2 14l20-8-8 16-3-7z"/>',Crime:'<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/>','Net worth':'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-1-1.5-6-1.5-6 .5s6 1.5 6 3.5-5 2-6 .5"/>',Log:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',Alarms:'<path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4"/>',Settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',Faction:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
-const AC={Company:'#4cc9b0',Racing:'#e5383b',Xmas:'#7ccf4f',Wiki:'#8fb8de',Map:'#c77dff',Overview:'#6f93ff',Gym:'#ff7a45',Items:'#d4b25a',Stocks:'#7ccf4f',Bank:'#f0b43c',Travel:'#3fc1e0',Crime:'#b86cf0',Faction:'#ff5f8a','Net worth':'#4cc9a0',Alarms:'#f0b43c',Settings:'#8d99a1',Log:'#9aa6ad'};
+const IC={Company:'<path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/>',Racing:'<path d="M5 21V4h13l-3 4 3 4H5"/>',Wiki:'<path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1 2-2 5-2 9-1V5c-4-1-7-1-9 1zM12 6v14"/>',Map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',Overview:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',Items:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',Gym:'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>',Stocks:'<path d="M3 17l5-6 4 3 6-8M3 21h18"/>',Bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',Travel:'<path d="M2 14l20-8-8 16-3-7z"/>',Crime:'<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/>','Net worth':'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-1-1.5-6-1.5-6 .5s6 1.5 6 3.5-5 2-6 .5"/>',Log:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',Alarms:'<path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4"/>',Settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',Faction:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const AC={Company:'#4cc9b0',Racing:'#e5383b',Wiki:'#8fb8de',Map:'#c77dff',Overview:'#6f93ff',Gym:'#ff7a45',Items:'#d4b25a',Stocks:'#7ccf4f',Bank:'#f0b43c',Travel:'#3fc1e0',Crime:'#b86cf0',Faction:'#ff5f8a','Net worth':'#4cc9a0',Alarms:'#f0b43c',Settings:'#8d99a1',Log:'#9aa6ad'};
 let KEY='',ITEMS={},BUDGET=0,timer,H=[],RV=null;
 /* Torn allows about 100 calls a minute per player. Keep this app at 40 or fewer.
    Only calls that were really sent are saved, so closing the app cannot leave a queue behind. */
@@ -733,7 +741,6 @@ initNav();
 if(saved){$('key').value=saved;$('rem').checked=true;load()}else{show('Settings');$('err').textContent='Paste your Torn API key to get started.'}
 </script><script defer src="map.js"></script>
 <script defer src="wiki.js"></script>
-<script defer src="xmas.js"></script>
 <script defer src="extra.js"></script>
 <script>
 (function(){
