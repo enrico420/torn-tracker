@@ -206,6 +206,7 @@ button{background:var(--line);color:#fff}h1 button{background:var(--field);color
 <label class="m"><input id="rem" type="checkbox" style="width:auto" checked> Remember the key on this device</label><br>
 <button id="go">Save and load my data</button> <button id="clr" style="background:var(--card);color:var(--down);border:1px solid var(--line)">Clear key</button>
 <div id="err" class="bad"></div>
+<div id="vdbg" class="m" style="overflow-wrap:anywhere"></div>
 <div class="m">Use a Custom key with your user log, or Full Access, for the vault share and reports. A Limited Access key runs the rest. The key is stored only on this device, only if you tick Remember, is sent only to Torn, and nobody else can see your data. Faction data needs a key from a faction member. Your key and history stay in this browser. Hunting skill needs a key that can read your skills. If it does not show, type it in on the Travel tab.</div></div>
 <div class="card"><div class="m">Install on your home screen</div><div class="m" style="margin:4px 0 8px">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then tap Install app. The installed app keeps its own saved data, separate from the browser, so use Backup and restore below to move your history across and type your API keys again.</div><div class="m" id="swm"></div></div>
 <div class="card"><div class="m">Backup and restore</div><div class="m" style="margin:4px 0 8px">Save everything this tracker stored on this device to a file, or load a file back. Your API keys are left out, so type them again after a restore. The file holds your ntfy topic, so keep it private.</div>
@@ -430,7 +431,7 @@ function renderTrades(){
  $('tlist').innerHTML=TR.slice().reverse().slice(0,10).map(x=>'<div class="row"><span>'+x.a+' '+num(x.s)+' shares<div class="m">'+x.d+' - bought '+x.b+', sold '+x.p+'</div></span><b class="'+(x.p>=x.b?'up':'down')+'">'+fmt(x.s*(x.p-x.b))+'</b></div>').join('')}
 $('tadd').onclick=()=>{const a=$('ta').value.trim().toUpperCase(),sh=+$('ts').value,b=+$('tb').value,p=+$('tp').value,d=$('td').value||new Date().toISOString().slice(0,10);
  if(!a||!sh||!b||!p)return;TR.push({a:a,s:sh,b:b,p:p,d:d});saveTR();['ta','ts','tb','tp'].forEach(i=>$(i).value='');renderTrades()};
-function virusTimer(now){const v=EX.vir;if(!v||v._e)return [];
+function virusTimer(now){const v=EX.vir;$('vdbg').textContent=v?'Virus reply from Torn: '+JSON.stringify(v):'';if(!v||v._e)return [];
  return [['Virus',Math.max(0,(v.virus?.until||0)-now),v.virus?'Coding: '+esc(v.virus.item?.name||'virus')+'.':'No virus is in progress on your laptop.',UR.pc]]}
 function render2(u,t,sv){
  const px=EX.px&&!EX.px._e?EX.px:{},ae=EX.ae&&!EX.ae._e?EX.ae:{},n=u.networth||{},now=Math.floor(Date.now()/1000),cd=u.cooldowns||{},cb=u.city_bank||{},tr=u.travel||{},st=px.status||{};
