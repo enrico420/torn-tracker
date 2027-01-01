@@ -214,7 +214,7 @@ button{background:var(--line);color:#fff}h1 button{background:var(--field);color
 </div>
 <script>
 const pd=v=>parseFloat(String(v).trim().replace(',','.'));
-const UR={gym:'https://www.torn.com/gym.php',crime:'https://www.torn.com/loader.php?sid=crimes',stk:'https://www.torn.com/page.php?sid=stocks',trv:'https://www.torn.com/page.php?sid=travel',item:'https://www.torn.com/item.php',bank:'https://www.torn.com/bank.php',edu:'https://www.torn.com/page.php?sid=education',hosp:'https://www.torn.com/hospitalview.php',fac:'https://www.torn.com/factions.php?step=your'};
+const UR={gym:'https://www.torn.com/gym.php',crime:'https://www.torn.com/loader.php?sid=crimes',stk:'https://www.torn.com/page.php?sid=stocks',trv:'https://www.torn.com/page.php?sid=travel',item:'https://www.torn.com/item.php',bank:'https://www.torn.com/bank.php',edu:'https://www.torn.com/page.php?sid=education',hosp:'https://www.torn.com/hospitalview.php',fac:'https://www.torn.com/factions.php?step=your',pc:'https://www.torn.com/pc.php'};
 const $=id=>document.getElementById(id);
 const fmt=n=>(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
 const num=n=>Math.round(n).toLocaleString('en-US');
@@ -285,7 +285,7 @@ async function takeSlot(){const s=sentTimes(),delay=s.length<40?0:s[s.length-40]
  await new Promise(r=>setTimeout(r,delay));ls.set('tsent',JSON.stringify(sentTimes().concat(Date.now()).slice(-40)))}
 function apiSlot(){gate=gate.then(takeSlot);return gate}
 /* Slow-changing data is reused for some minutes, so refreshes send fewer requests. Memory only. */
-const TTL=[[/\/torn\/\?selections=stocks,items/,5],[/\/torn\/\?selections=bank/,60],[/\/faction\//,10],[/selections=profile,education/,30],[/selections=skills/,30],[/\/inventory\?/,15],[/yata\.yt/,5],[/\/company\//,30],[/selections=basic/,30]];
+const TTL=[[/\/torn\/\?selections=stocks,items/,5],[/\/torn\/\?selections=bank/,60],[/\/faction\//,10],[/selections=profile,education/,30],[/selections=skills/,30],[/\/inventory\?/,15],[/yata\.yt/,5],[/\/company\//,30],[/selections=basic/,30],[/\/user\/virus/,5]];
 const CACHE=new Map();
 function api(url){const hit=CACHE.get(url);if(hit&&Date.now()<hit.end)return hit.p;
  const rule=TTL.find(t=>t[0].test(url)),p=request(url);
@@ -321,13 +321,14 @@ async function loadNow(q){
  $('err').textContent='';KEY=$('key').value.trim();if(!KEY){$('err').textContent='Paste your API key first.';return}
  if($('rem').checked)ls.set('tkey',KEY);else ls.del('tkey');
  try{
-  const [u,t,bk,fw,oc,px,ae,iv,sk]=await Promise.all([
+  const [u,t,bk,fw,oc,px,ae,iv,sk,vir]=await Promise.all([
    U('user','money,networth,travel,stocks,bars,cooldowns,refills,battlestats,personalstats'),
    U('torn','stocks,items'),opt(()=>U('torn','bank')),
    opt(()=>U('faction','basic,rankedwars')),
    opt(()=>api('https://api.torn.com/v2/faction/crimes?cat=available&key='+encodeURIComponent(KEY))),
-   opt(()=>U('user','profile,education')),opt(()=>U('user','attacks,events')),opt(invAll),opt(()=>U('user','skills'))]);
-  EX={px:px,ae:ae,inv:iv,sk:sk};
+   opt(()=>U('user','profile,education')),opt(()=>U('user','attacks,events')),opt(invAll),opt(()=>U('user','skills')),
+   opt(()=>api('https://api.torn.com/v2/user/virus?key='+encodeURIComponent(KEY)))]);
+  EX={px:px,ae:ae,inv:iv,sk:sk,vir:vir};
   ITEMS=t.items||{};$('out').hidden=false;tvApply();
   try{H=JSON.parse(ls.get('thist')||'[]')}catch(e){H=[]}
   H.forEach(x=>{if(!x.t)x.t=Date.parse(x.d)||Date.now()});
@@ -429,10 +430,12 @@ function renderTrades(){
  $('tlist').innerHTML=TR.slice().reverse().slice(0,10).map(x=>'<div class="row"><span>'+x.a+' '+num(x.s)+' shares<div class="m">'+x.d+' - bought '+x.b+', sold '+x.p+'</div></span><b class="'+(x.p>=x.b?'up':'down')+'">'+fmt(x.s*(x.p-x.b))+'</b></div>').join('')}
 $('tadd').onclick=()=>{const a=$('ta').value.trim().toUpperCase(),sh=+$('ts').value,b=+$('tb').value,p=+$('tp').value,d=$('td').value||new Date().toISOString().slice(0,10);
  if(!a||!sh||!b||!p)return;TR.push({a:a,s:sh,b:b,p:p,d:d});saveTR();['ta','ts','tb','tp'].forEach(i=>$(i).value='');renderTrades()};
+function virusTimer(now){const v=EX.vir;if(!v||v._e)return [];
+ return [['Virus',Math.max(0,(v.virus?.until||0)-now),v.virus?'Coding: '+esc(v.virus.item?.name||'virus')+'.':'No virus is in progress on your laptop.',UR.pc]]}
 function render2(u,t,sv){
  const px=EX.px&&!EX.px._e?EX.px:{},ae=EX.ae&&!EX.ae._e?EX.ae:{},n=u.networth||{},now=Math.floor(Date.now()/1000),cd=u.cooldowns||{},cb=u.city_bank||{},tr=u.travel||{},st=px.status||{};
  const lf=(tr.timestamp||0)-now;
- $('timers').innerHTML=[['Flight',lf>0?lf:0,'Time until you land. You cannot act in Torn until the flight ends.',UR.trv],['Hospital or jail',['Hospital','Jail'].indexOf(st.state)>=0?Math.max(0,(st.until||0)-now):0,'Time until you are released.',UR.hosp],['Drug (Xanax)',cd.drug,'Cooldown after any drug, such as Xanax. You cannot take another drug until it ends.',UR.item],['Booster (beer)',cd.booster,'Cooldown after alcohol, energy drinks and other boosters. Beer uses it.',UR.item],['Medical',cd.medical,'Cooldown after using medical items.',UR.item],['Bank payout',cb.time_left,'Time until your city bank investment pays out.',UR.bank],['Education',px.education_timeleft,'Time left on your current course.',UR.edu]].map(r=>trow(r[0],r[1],r[2],r[3])).join('');
+ $('timers').innerHTML=[['Flight',lf>0?lf:0,'Time until you land. You cannot act in Torn until the flight ends.',UR.trv],['Hospital or jail',['Hospital','Jail'].indexOf(st.state)>=0?Math.max(0,(st.until||0)-now):0,'Time until you are released.',UR.hosp],['Drug (Xanax)',cd.drug,'Cooldown after any drug, such as Xanax. You cannot take another drug until it ends.',UR.item],['Booster (beer)',cd.booster,'Cooldown after alcohol, energy drinks and other boosters. Beer uses it.',UR.item],['Medical',cd.medical,'Cooldown after using medical items.',UR.item],['Bank payout',cb.time_left,'Time until your city bank investment pays out.',UR.bank],['Education',px.education_timeleft,'Time left on your current course.',UR.edu],...virusTimer(now)].map(r=>trow(r[0],r[1],r[2],r[3])).join('');
  try{iSearch()}catch(e){}
  try{nextUp(u,px,LAST&&LAST[4])}catch(e){$('nextup').innerHTML='<div class="bad">Next up failed: '+esc(e.message)+'</div>'}
  let sd=0;const own={};Object.values(u.stocks||{}).forEach(o=>own[o.stock_id]=o.total_shares);const M=[];
